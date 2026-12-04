@@ -9,15 +9,22 @@ Hackathon prototype — **zero build, deploy-free frontend** with an optional No
 ## 🚀 Run it (30 seconds)
 
 ```bash
-# Option A — just open it (no server needed)
-start index.html
-
-# Option B — serve it (recommended, avoids file:// quirks)
-npx serve .
+# ✅ RECOMMENDED — one command, serves site + API
+npm run server
 # then open http://localhost:3001
+
+# Static only (no API, no keys needed) — port 3000
+npm run serve
+# then open http://localhost:3000
+
+# Or just open the file directly (no server)
+start index.html
 ```
 
 No `npm install` for the frontend. Ever.
+
+> ⚠️ Use `npm run server` (3001) — it serves **both** the site and `/api/*`.
+> Don't run two servers on the same port; `serve` is fixed to 3000.
 
 ---
 

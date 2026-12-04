@@ -7,7 +7,8 @@ Problem statement drops on the spot. This is how you don't panic.
 ## Before the clock starts (tonight)
 
 - [ ] Push the repo, enable GitHub Pages, confirm the link loads
-- [ ] Run `npx serve .` once locally to confirm it works
+- [ ] Run `npm run server` once locally → open http://localhost:3001 → click **Run**
+- [ ] Confirm the port line does NOT say "picked because 3001 is in use"
 - [ ] Read `js/logic.js` so you know exactly what to replace
 - [ ] Skim [FREE_APIS.md](FREE_APIS.md) so you know what's available offline
 - [ ] Install nothing new — no new frameworks tomorrow
