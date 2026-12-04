@@ -1,12 +1,17 @@
-# ============================================================
-# NYPO — API server (OPTIONAL)
-# Only needed if the frontend needs a server: hiding API keys,
-# CORS bypass, Python/ML logic, databases.
-# Frontend-only? You can delete this whole folder.
-# ============================================================
+// ============================================================
+// NYPO — API server (OPTIONAL)
+// Only needed if the frontend needs a server: hiding API keys,
+// CORS bypass, Python/ML logic, databases.
+// Frontend-only? You can delete this whole folder.
+// ============================================================
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const { loadEnv } = require("./loadEnv");
+
+// Load keys you pasted into /.env  (one place, never committed)
+const loadedKeys = loadEnv();
+console.log(`🔑 loaded ${loadedKeys} key(s) from .env`);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
