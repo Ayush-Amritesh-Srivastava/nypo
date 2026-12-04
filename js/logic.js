@@ -113,6 +113,18 @@ window.Logic = (() => {
   }
 
   /**
+   * Call the backend LLM (Groq → Gemini auto-fallback).
+   * Requires: .env keys + `npm run server` + FLAGS.USE_BACKEND = true
+   */
+  async function askLLM(text, mode) {
+    const prompt = (window.CONFIG.LLM_PROMPT || "{input}")
+      .replace("{mode}", mode)
+      .replace("{input}", text);
+    const r = await API.proxy("/llm", { prompt, max_tokens: 600 });
+    return r.reply;
+  }
+
+  /**
    * PUBLIC ENTRY POINT
    */
   async function run(input, mode) {
@@ -128,13 +140,31 @@ window.Logic = (() => {
     const text = input || SAMPLE.text;
     const t0 = performance.now();
 
+    // ⭐ LLM path — flip FLAGS.USE_LLM to true to use it
+    if (FLAGS.USE_LLM) {
+      try {
+        const reply = await askLLM(text, mode);
+        return {
+          stats: [
+            { label: "Provider", value: "LLM" },
+            { label: "Mode", value: mode },
+            { label: "Input chars", value: text.length },
+            { label: "Latency", value: `${Math.round(performance.now() - t0)} ms` },
+          ],
+          output: reply,
+          ms: Math.round(performance.now() - t0),
+          source: "llm",
+        };
+      } catch (err) {
+        // fall through to local logic so the demo never dies
+        console.warn("LLM unavailable, using local logic:", err.message);
+      }
+    }
+
     let result;
     if (mode === "summarize") result = summarize(text);
     else if (mode === "extract") result = extract(text);
     else result = analyze(text);
-
-    // ⭐ If you need an LLM / external API, call it here via API.proxy(...) or API.publicJSON(...)
-    // const live = await API.proxy("/analyze", { text, mode });
 
     result.ms = Math.round(performance.now() - t0);
     result.source = "local";

@@ -17,7 +17,14 @@ window.CONFIG = {
     USE_BACKEND: false,   // true = call API_BASE, false = run fully client-side
     DEMO_MODE: true,      // true = use sample data, no network needed
     SHOW_TIMING: true,
+    USE_LLM: false,       // true = send input to /api/llm (Groq → Gemini fallback)
   },
+
+  // Prompt template for the LLM. {input} and {mode} get replaced.
+  LLM_PROMPT:
+    "You are a helpful assistant. Mode: {mode}.\n\n" +
+    "Input:\n{input}\n\n" +
+    "Give a clear, structured answer.",
 
   // Sample data used when DEMO_MODE is on
   SAMPLE: {

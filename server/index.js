@@ -41,28 +41,66 @@ app.post("/api/analyze", (req, res) => {
   });
 });
 
-// ---- example: proxy a third-party API so the key stays server-side ----
-// Set GROQ_API_KEY / OPENAI_API_KEY etc. in Render > Environment
-app.post("/api/llm", async (req, res) => {
-  const key = process.env.LLM_API_KEY;
-  if (!key) return res.status(500).json({ error: "LLM_API_KEY not set on the server" });
+// ---- LLM proxy: key stays server-side, never reaches the browser ----
+// Tested models (2026-12): Groq `qwen/qwen3.8-27b`, Gemini `gemini-3.5-flash`
+const GROQ_MODEL = "qwen/qwen3.8-27b";
+const GEMINI_MODEL = "gemini-3.5-flash";
 
-  try {
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: req.body.prompt || "hi" }],
-        max_tokens: 500,
-      }),
-    });
-    const data = await r.json();
-    if (!r.ok) return res.status(r.status).json({ error: data.error?.message || "upstream error" });
-    res.json({ reply: data.choices?.[0]?.message?.content || "" });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
+async function viaGroq(prompt, maxTokens) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("no GROQ key");
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: maxTokens,
+    }),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error?.message || `groq ${r.status}`);
+  return { reply: data.choices?.[0]?.message?.content || "", model: GROQ_MODEL, provider: "groq" };
+}
+
+async function viaGemini(prompt, maxTokens) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("no GEMINI key");
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: maxTokens },
+    }),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error?.message || `gemini ${r.status}`);
+  return {
+    reply: data.candidates?.[0]?.content?.parts?.[0]?.text || "",
+    model: GEMINI_MODEL,
+    provider: "gemini",
+  };
+}
+
+// Auto-fallback: Groq first (faster), Gemini if Groq fails.
+app.post("/api/llm", async (req, res) => {
+  const prompt = (req.body && req.body.prompt) || "";
+  const maxTokens = Number(req.body && req.body.max_tokens) || 600;
+  if (!prompt.trim()) return res.status(400).json({ error: "prompt is required" });
+
+  const errors = [];
+  for (const fn of [viaGroq, viaGemini]) {
+    try {
+      const out = await fn(prompt, maxTokens);
+      if (out.reply) return res.json(out);
+      errors.push(`${out.provider}: empty reply`);
+    } catch (e) {
+      errors.push(e.message);
+    }
   }
+  res.status(502).json({ error: "all providers failed", detail: errors });
 });
 
 // SPA fallback
