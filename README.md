@@ -14,7 +14,7 @@ start index.html
 
 # Option B — serve it (recommended, avoids file:// quirks)
 npx serve .
-# then open http://localhost:3000
+# then open http://localhost:3001
 ```
 
 No `npm install` for the frontend. Ever.

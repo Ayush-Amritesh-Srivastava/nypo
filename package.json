@@ -4,8 +4,8 @@
   "private": true,
   "description": "NYPO hackathon prototype",
   "scripts": {
-    "start": "npx --yes serve . -l 3000",
-    "dev": "npx --yes serve . -l 3000",
+    "start": "npx --yes serve . -l 3001",
+    "dev": "npx --yes serve . -l 3001",
     "server": "npm --prefix server install && npm --prefix server start"
   }
 }

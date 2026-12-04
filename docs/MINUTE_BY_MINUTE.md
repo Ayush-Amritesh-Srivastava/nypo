@@ -9,9 +9,9 @@ Everything else is already done. This is your only document tomorrow.
 
 ```bash
 cd C:\Users\ayush\Desktop\NYPO
-npm run server          # leave this running all day
+npm run server          # leave this running all day (port 3001)
 ```
-Open http://localhost:3000 → click **Run** → confirm results appear.
+Open http://localhost:3001 → click **Run** → confirm results appear.
 
 Done? You're ready.
 

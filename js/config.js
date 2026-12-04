@@ -6,15 +6,15 @@ window.CONFIG = {
   VERSION: "1.0.0",
 
   // Backend base URL. Leave "" for pure static / GitHub Pages.
-  // Set to your Render URL when you deploy the server (e.g. "https://nypo-api.onrender.com")
-  API_BASE: "",
+  // Local dev = your server. Render = your deployed URL.
+  API_BASE: "http://localhost:3001",
 
   // Timeout for any fetch (ms)
   TIMEOUT: 15000,
 
   // Feature flags — flip these during the hackathon
   FLAGS: {
-    USE_BACKEND: false,   // true = call API_BASE, false = run fully client-side
+    USE_BACKEND: true,    // true = call API_BASE, false = run fully client-side
     DEMO_MODE: true,      // true = use sample data, no network needed
     SHOW_TIMING: true,
     USE_LLM: false,       // true = send input to /api/llm (Groq → Gemini fallback)
