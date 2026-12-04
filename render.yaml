@@ -1,0 +1,16 @@
+# Render blueprint — create a new Blueprint from this file
+# Dashboard > New > Blueprint > point at this repo
+services:
+  - type: web
+    name: nypo-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # - key: LLM_API_KEY
+      #   sync: false   # paste your key in the Render dashboard, never in git

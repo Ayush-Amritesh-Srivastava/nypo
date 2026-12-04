@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NYPO — hackathon prototype" />
+  <title>NYPO</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+</head>
+<body>
+  <!-- ============ HEADER ============ -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark">⚡</span>
+        <span class="brand-name">NYPO</span>
+      </a>
+      <nav class="nav">
+        <button class="btn btn-ghost" data-action="reset">Reset</button>
+        <button class="btn btn-primary" data-action="run">Run Demo</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============ HERO / INPUT ============ -->
+  <section class="hero">
+    <div class="container">
+      <span class="badge">Hackathon Prototype</span>
+      <h1 class="hero-title">Describe the problem.<br /><span class="gradient-text">Get a working demo.</span></h1>
+      <p class="hero-sub">Drop your inputs below and hit Run. Everything is client-side, so it works offline and deploys free.</p>
+
+      <div class="card input-card">
+        <label class="field">
+          <span class="field-label">Input / Query</span>
+          <textarea id="userInput" rows="4" placeholder="Paste text, a URL, a question, or your problem input…"></textarea>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Mode</span>
+            <select id="mode">
+              <option value="analyze">Analyze</option>
+              <option value="summarize">Summarize</option>
+              <option value="extract">Extract</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Data source</span>
+            <select id="source">
+              <option value="local">Sample data (offline)</option>
+              <option value="api">Live API</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary btn-lg" id="runBtn">▶ Run</button>
+          <button class="btn btn-ghost btn-lg" id="clearBtn">Clear</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="results" id="resultsSection" hidden>
+    <div class="container">
+      <div class="results-head">
+        <h2>Results</h2>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="copyBtn">Copy</button>
+          <button class="btn btn-ghost" id="exportBtn">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="grid" id="resultGrid"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Detailed output</h3>
+          <span class="badge badge-soft" id="timingBadge">0 ms</span>
+        </div>
+        <pre class="code-block" id="output">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="features">
+    <div class="container">
+      <div class="grid grid-3">
+        <div class="card feature">
+          <div class="feature-icon">⚡</div>
+          <h3>Zero build</h3>
+          <p>Plain HTML/CSS/JS. No <code>npm install</code>, no bundler, no waiting.</p>
+        </div>
+        <div class="card feature">
+          <div class="feature-icon">🌐</div>
+          <h3>Runs anywhere</h3>
+          <p>GitHub Pages for the frontend. Render only if you need a backend.</p>
+        </div>
+        <div class="card feature">
+          <div class="feature-icon">🧩</div>
+          <h3>Swappable logic</h3>
+          <p>Replace <code>js/logic.js</code> with your real solution. UI stays untouched.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="app-footer">
+    <div class="container">
+      <p>NYPO · Built for the 60-minute hackathon</p>
+    </div>
+  </footer>
+
+  <!-- toast -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

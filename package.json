@@ -1,0 +1,11 @@
+{
+  "name": "nypo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NYPO hackathon prototype",
+  "scripts": {
+    "start": "npx --yes serve . -l 3000",
+    "dev": "npx --yes serve . -l 3000",
+    "server": "npm --prefix server install && npm --prefix server start"
+  }
+}
