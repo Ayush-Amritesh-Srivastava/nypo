@@ -4,7 +4,9 @@
   "private": true,
   "description": "NYPO optional backend (Render)",
   "main": "index.js",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js"

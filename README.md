@@ -13,6 +13,9 @@ Hackathon prototype — **zero build, deploy-free frontend** with an optional No
 npm run server
 # then open http://localhost:3001
 
+# Same thing, with auto-reload on file changes
+npm run dev
+
 # Static only (no API, no keys needed) — port 3000
 npm run serve
 # then open http://localhost:3000
@@ -23,8 +26,9 @@ start index.html
 
 No `npm install` for the frontend. Ever.
 
-> ⚠️ Use `npm run server` (3001) — it serves **both** the site and `/api/*`.
-> Don't run two servers on the same port; `serve` is fixed to 3000.
+> ⚠️ `npm run server` / `npm run dev` **auto-free 3001 first** — if a stale
+> server is already running, it kills it and restarts. Run it as many times
+> as you like, you'll never see `EADDRINUSE`.
 
 ---
 

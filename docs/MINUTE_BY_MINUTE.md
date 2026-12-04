@@ -9,9 +9,12 @@ Everything else is already done. This is your only document tomorrow.
 
 ```bash
 cd C:\Users\ayush\Desktop\NYPO
-npm run server          # leave this running all day (port 3001)
+npm run server          # auto-frees port 3001, safe to re-run anytime
 ```
 Open http://localhost:3001 → click **Run** → confirm results appear.
+
+> 💡 `npm run dev` does the same plus auto-reload on file changes.
+> If you ever see `EADDRINUSE`, just run it again — it kills the stale process.
 
 Done? You're ready.
 

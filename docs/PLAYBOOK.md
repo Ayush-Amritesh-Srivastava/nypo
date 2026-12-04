@@ -8,7 +8,7 @@ Problem statement drops on the spot. This is how you don't panic.
 
 - [ ] Push the repo, enable GitHub Pages, confirm the link loads
 - [ ] Run `npm run server` once locally → open http://localhost:3001 → click **Run**
-- [ ] Confirm the port line does NOT say "picked because 3001 is in use"
+- [ ] Confirm it starts even if a stale server was already running
 - [ ] Read `js/logic.js` so you know exactly what to replace
 - [ ] Skim [FREE_APIS.md](FREE_APIS.md) so you know what's available offline
 - [ ] Install nothing new — no new frameworks tomorrow
