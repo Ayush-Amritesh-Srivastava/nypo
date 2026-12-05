@@ -13,6 +13,26 @@
 
   const save = () => window.Store.save(state);
 
+  /* ================= EXAM BRANDING (sidebar / topbar / title) ================= */
+  function applyExamBranding() {
+    const label = state.settings.examLabel || "CBSE Class XII";
+    // session year: year of the next upcoming exam, else current calendar year
+    const nx = L.nextExam(state, new Date());
+    const year = nx ? String(nx.date).slice(0, 4) : String(new Date().getFullYear());
+    const foot = $("#sidebarExamLabel");
+    if (foot) foot.innerHTML = `${esc(label)}<br />Session ${esc(year)}`;
+    const note = $("#topbarExamLabel");
+    if (note) note.textContent = `${label} · ${year}`;
+    document.title = `ExamPilot — ${label} countdown`;
+  }
+  function setExamLabel(label, typeId) {
+    if (!label) return;
+    state.settings.examLabel = label;
+    if (typeId) state.settings.examTypeId = typeId;
+    save();
+    applyExamBranding();
+  }
+
   /* ================= THEME ================= */
   function applyTheme(t, persist = true) {
     theme = t;
@@ -518,6 +538,7 @@
     v.render();
     $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
     $("#pageTitle").textContent = v.title;
+    applyExamBranding();
     tick();
   }
 
@@ -571,6 +592,11 @@
         if (t && t.board && !d.board) d.board = t.board;
         if (ex) Object.assign(ex, d);
         else state.exams.push({ id: window.Store.uid(), ...d, demo: false });
+        const boardNameFallback = () => state.settings.examLabel;
+        const label = d.examType === "other"
+          ? (d.board || boardNameFallback())
+          : ((t && t.label) || d.board || state.settings.examLabel);
+        setExamLabel(label, d.examType);
         save(); closeModal(); render();
         toast(ex ? "Exam updated" : "Exam added", "ok");
       },
@@ -655,6 +681,7 @@
           }
         });
         if (!added) { toast("Select at least one subject", "err"); return; }
+        setExamLabel(preset.label, preset.id);
         save(); closeModal(); go("exams");
         toast(`Added ${added} subject${added === 1 ? "" : "s"} to ${preset.label}`, "ok");
       },
@@ -714,6 +741,7 @@
           added++;
         }
         if (!added) { toast("Add at least one subject with a date", "err"); return; }
+        setExamLabel(boardName, "other");
         save(); closeModal(); go("exams");
         toast(`Added ${added} subject${added === 1 ? "" : "s"} to ${boardName}`, "ok");
       },

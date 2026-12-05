@@ -44,6 +44,8 @@ window.Store = (() => {
       version: 1,
       settings: {
         dailyTarget: window.CONFIG.DAILY_TARGET_DEFAULT,
+        examLabel: "CBSE Class XII",
+        examTypeId: "cbse-12",
         seededAt: new Date().toISOString(),
       },
       exams: [
@@ -118,6 +120,8 @@ window.Store = (() => {
     s.version = 1;
     s.settings = s.settings || {};
     if (!(Number(s.settings.dailyTarget) > 0)) s.settings.dailyTarget = window.CONFIG.DAILY_TARGET_DEFAULT;
+    if (!s.settings.examLabel) s.settings.examLabel = "CBSE Class XII";
+    if (!s.settings.examTypeId) s.settings.examTypeId = "cbse-12";
     s.exams = Array.isArray(s.exams) ? s.exams : [];
     s.events = Array.isArray(s.events) ? s.events : [];
     s.subjects = Array.isArray(s.subjects) ? s.subjects : [];
