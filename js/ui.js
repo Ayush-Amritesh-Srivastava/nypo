@@ -37,7 +37,9 @@ window.UI = (() => {
         <div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
           <div class="modal-head">
             <h3>${esc(title)}</h3>
-            <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+            <button type="button" class="icon-btn" data-close aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
           </div>
           <form class="modal-form" novalidate>
             <div class="modal-body">${body}</div>

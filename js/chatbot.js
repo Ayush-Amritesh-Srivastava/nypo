@@ -119,10 +119,14 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
   }
 
   /* ---------- rendering ---------- */
+  const AVATARS = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.4 4.5 3.7 7.8 8.2 8.2-4.5.4-7.8 3.7-8.2 8.2-.4-4.5-3.7-7.8-8.2-8.2C8.3 10.8 11.6 7.5 12 3Z"/></svg>',
+  };
   function avatarFor(role) {
     const a = document.createElement("div");
     a.className = `avatar ${role === "user" ? "avatar-user" : "avatar-bot"}`;
-    a.textContent = role === "user" ? "🧑‍🎓" : "💬";
+    a.innerHTML = role === "user" ? AVATARS.user : AVATARS.bot;
     a.setAttribute("aria-hidden", "true");
     return a;
   }
@@ -389,11 +393,15 @@ ${chapterList || "  none yet"}
 
   /* ---------- theme (same key as ExamPilot) ---------- */
   const THEME_KEY = "exampilot.theme";
+  const THEME_ICONS = {
+    dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  };
   function currentTheme() {
     return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
   function paintThemeBtn() {
-    if (themeToggle) themeToggle.textContent = currentTheme() === "dark" ? "☀️" : "🌙";
+    if (themeToggle) themeToggle.innerHTML = currentTheme() === "dark" ? THEME_ICONS.dark : THEME_ICONS.light;
   }
   if (themeToggle) {
     paintThemeBtn();
@@ -409,5 +417,5 @@ ${chapterList || "  none yet"}
   load();
   renderAll();
   input.focus();
-  console.log("%c💬 NYPO Chatbot ready", "color:#00e0c6;font-weight:bold");
+  console.log("%cNYPO Chatbot ready", "color:#17181a;font-weight:700");
 })();

@@ -39,13 +39,10 @@
       if (nx) {
         const p = L.countdownParts(nx._dt, now);
         hero.innerHTML = `
-          <div class="cd-unit"><span class="cd-num" id="cdDays">${p.days}</span><span class="cd-lab">days</span></div>
-          <div class="cd-sep">:</div>
-          <div class="cd-unit"><span class="cd-num" id="cdHours">${String(p.hours).padStart(2, "0")}</span><span class="cd-lab">hours</span></div>
-          <div class="cd-sep">:</div>
-          <div class="cd-unit"><span class="cd-num" id="cdMins">${String(p.minutes).padStart(2, "0")}</span><span class="cd-lab">mins</span></div>
-          <div class="cd-sep">:</div>
-          <div class="cd-unit"><span class="cd-num cd-sec" id="cdSecs">${String(p.seconds).padStart(2, "0")}</span><span class="cd-lab">secs</span></div>`;
+          <div class="cd-cell"><span class="cd-num" id="cdDays">${p.days}</span><span class="cd-lab">Days</span></div>
+          <div class="cd-cell"><span class="cd-num" id="cdHours">${String(p.hours).padStart(2, "0")}</span><span class="cd-lab">Hours</span></div>
+          <div class="cd-cell"><span class="cd-num" id="cdMins">${String(p.minutes).padStart(2, "0")}</span><span class="cd-lab">Mins</span></div>
+          <div class="cd-cell"><span class="cd-num cd-sec" id="cdSecs">${String(p.seconds).padStart(2, "0")}</span><span class="cd-lab">Secs</span></div>`;
       } else {
         hero.innerHTML = `<div class="cd-empty">No upcoming exams scheduled</div>`;
       }
@@ -75,6 +72,29 @@
   }
 
   /* ================= SHARED FRAGMENTS ================= */
+  const ICON_PATHS = {
+    dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+    calendar: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/>',
+    calendarPlus: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/><path d="M12 13v5M9.5 15.5h5"/>',
+    flag: '<path d="M5 21V3"/><path d="M5 4h13l-2.6 4L18 12H5"/>',
+    book: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7.5h8M8 11.5h8M8 15.5h5"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9.5"/>',
+    chart: '<path d="M3 20h18"/><path d="M6 20v-6M11 20V8M16 20v-9M21 20V5"/>',
+    sliders: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+    chat: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.2 9.2 0 0 1-4-1L3 21l1.1-4.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+    download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    warning: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/>',
+    inbox: '<path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M5 5h14l1 8v5H4v-5Z"/>',
+    spark: '<path d="M12 3c.4 4.5 3.7 7.8 8.2 8.2-4.5.4-7.8 3.7-8.2 8.2-.4-4.5-3.7-7.8-8.2-8.2C8.3 10.8 11.6 7.5 12 3Z"/>',
+  };
+
+  function icon(name, cls = "ico") {
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
+  }
+
   const prioChip = (p) =>
     `<span class="chip chip-${p === "High" ? "danger" : p === "Medium" ? "warn" : "muted"}">${esc(p)}</span>`;
 
@@ -87,7 +107,7 @@
   }
 
   function emptyState(title, sub, actionHtml = "") {
-    return `<div class="empty"><div class="empty-icon">◎</div><h4>${esc(title)}</h4><p>${esc(sub)}</p>${actionHtml}</div>`;
+    return `<div class="empty"><div class="empty-icon">${icon("inbox")}</div><h4>${esc(title)}</h4><p>${esc(sub)}</p>${actionHtml}</div>`;
   }
 
   /* ================= DASHBOARD ================= */
@@ -100,24 +120,32 @@
     const target = Number(state.settings.dailyTarget) || CFG.DAILY_TARGET_DEFAULT;
     const warns = L.warnings(state, now);
     const tl = L.timeline(state, now, 5);
+    const todayLabel = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
     const hero = nx ? `
       <div class="hero-main">
-        <span class="badge badge-soft">NEXT EXAM</span>
+        <div class="hero-top">
+          <span class="hero-eyebrow"><span class="live-dot"></span> Next exam</span>
+          <span class="hero-cat">${esc(nx.category || "Exam")}</span>
+        </div>
         <h2 id="heroSubject" class="hero-subject">${esc(nx.subject)}</h2>
-        <p class="hero-meta">${esc(L.fmtDate(nx.date))} · ${esc(nx.time || "—")}${nx.duration ? ` · ${esc(nx.duration)}` : ""} · ${esc(nx.category || "")}</p>
+        <p class="hero-meta">${esc(L.fmtDate(nx.date))} · ${esc(nx.time || "—")}${nx.duration ? ` · ${esc(nx.duration)}` : ""}</p>
         <div class="cd-row" id="heroCountdown"></div>
-        ${nx.notes ? `<p class="hero-note">📝 ${esc(nx.notes)}</p>` : ""}
+        ${nx.notes ? `<p class="hero-note">${esc(nx.notes)}</p>` : ""}
         <div class="hero-actions">
           <button class="btn btn-primary" data-action="go" data-view="exams">All exams</button>
           <button class="btn btn-ghost" data-action="go" data-view="today">Today's plan</button>
         </div>
       </div>
       <div class="hero-ring" style="--pct:${stats.syllabusPct}">
-        <div class="ring"><div class="ring-inner"><strong>${stats.syllabusPct}%</strong><span>syllabus</span></div></div>
+        <div class="ring"><div class="ring-inner"><strong>${stats.syllabusPct}%</strong><span>Syllabus</span></div></div>
       </div>`
-      : `<div class="hero-main"><span class="badge badge-soft">NEXT EXAM</span><h2 class="hero-subject">No exams yet</h2><p class="hero-meta">Add your board exams to start the countdown.</p>
-         <div class="hero-actions"><button class="btn btn-primary" data-action="add-exam">Add exam</button></div></div>`;
+      : `<div class="hero-main">
+          <div class="hero-top"><span class="hero-eyebrow"><span class="live-dot"></span> Next exam</span></div>
+          <h2 class="hero-subject">No exams yet</h2>
+          <p class="hero-meta">Add your board exams to start the countdown.</p>
+          <div class="hero-actions"><button class="btn btn-primary" data-action="add-exam">Add exam</button></div>
+        </div>`;
 
     const stat = (label, value, hint = "") =>
       `<div class="stat-card"><div class="stat-value">${esc(value)}</div><div class="stat-label">${esc(label)}</div>${hint ? `<div class="stat-hint">${esc(hint)}</div>` : ""}</div>`;
@@ -143,46 +171,58 @@
 
     const warnHtml = warns.length ? `
       <div class="card warn-card">
-        <div class="card-head"><h3>⚠ Smart warnings</h3><span class="badge badge-warn">${warns.length}</span></div>
+        <div class="card-head"><h3>${icon("warning")} Smart warnings</h3><span class="badge badge-warn">${warns.length}</span></div>
         <ul class="warn-list">${warns.slice(0, 5).map((w) => `<li class="warn-item warn-${w.type}">${esc(w.text)}</li>`).join("")}</ul>
       </div>` : "";
 
     $("#panel-dashboard").innerHTML = `
-      <div class="grid-2">
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Overview</span>
+          <h2>Study overview</h2>
+          <p class="sub">${esc(todayLabel)} · Your next exam, daily focus and preparation at a glance.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" data-action="add-event">${icon("flag")} Add date</button>
+          <button class="btn btn-primary" data-action="add-exam">${icon("calendarPlus")} Add exam</button>
+        </div>
+      </div>
+
+      <div class="grid-2 grid-hero">
         <div class="card hero-card" data-nx="${nx ? nx.id : ""}">${hero}</div>
         <div class="card today-card">
           <div class="card-head">
-            <h3>🎯 Today's study target</h3>
+            <h3>${icon("check")} Today's study target</h3>
             <span class="badge ${mins > target ? "badge-warn" : "badge-soft"}">${mins} / ${target} min</span>
           </div>
           ${progressbar(target ? Math.round((mins / target) * 100) : 0, mins > target ? "over" : "")}
           <div class="task-list">${planHtml}</div>
-          <button class="btn btn-soft full" data-action="go" data-view="today">View full plan →</button>
+          <button class="btn btn-soft full" data-action="go" data-view="today">Open today's plan</button>
         </div>
       </div>
 
       <div class="stat-grid">
-        ${stat("Total exams", stats.totalExams)}
-        ${stat("Completed exams", stats.completedExams)}
-        ${stat("Pending chapters", stats.pendingChapters)}
-        ${stat("Syllabus complete", stats.syllabusPct + "%")}
-        ${stat("Avg readiness", stats.avgReadiness + "%")}
+        ${stat("Total exams", stats.totalExams, "scheduled")}
+        ${stat("Completed exams", stats.completedExams, "finished")}
+        ${stat("Pending chapters", stats.pendingChapters, "left to cover")}
+        ${stat("Syllabus complete", stats.syllabusPct + "%", "overall")}
+        ${stat("Avg readiness", stats.avgReadiness + "%", "weighted score")}
       </div>
 
       ${warnHtml}
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><h3>📅 Upcoming timeline</h3><button class="btn btn-ghost btn-sm" data-action="go" data-view="dates">All dates</button></div>
+          <div class="card-head"><h3>${icon("calendar")} Upcoming timeline</h3><button class="btn btn-ghost btn-sm" data-action="go" data-view="dates">All dates</button></div>
           <div class="timeline">${tlHtml}</div>
         </div>
         <div class="card">
-          <div class="card-head"><h3>⚡ Quick actions</h3></div>
+          <div class="card-head"><h3>${icon("spark")} Quick actions</h3></div>
           <div class="qa-grid">
-            <button class="qa" data-action="add-exam"><span class="qa-ico">🗓</span>Add exam</button>
-            <button class="qa" data-action="add-event"><span class="qa-ico">📌</span>Add important date</button>
-            <button class="qa" data-action="add-chapter"><span class="qa-ico">📖</span>Add chapter</button>
-            <button class="qa" data-action="go" data-view="today"><span class="qa-ico">✅</span>View today's plan</button>
+            <button class="qa" data-action="add-exam"><span class="qa-ico">${icon("calendarPlus")}</span><span class="qa-text"><strong>Add exam</strong><small>Board timetable</small></span></button>
+            <button class="qa" data-action="add-event"><span class="qa-ico">${icon("flag")}</span><span class="qa-text"><strong>Add date</strong><small>Practicals &amp; results</small></span></button>
+            <button class="qa" data-action="add-chapter"><span class="qa-ico">${icon("book")}</span><span class="qa-text"><strong>Add chapter</strong><small>Track syllabus</small></span></button>
+            <button class="qa" data-action="go" data-view="today"><span class="qa-ico">${icon("check")}</span><span class="qa-text"><strong>Open today</strong><small>Your focus list</small></span></button>
           </div>
         </div>
       </div>`;
@@ -207,19 +247,19 @@
         </div>
         <div class="exam-cd" data-cd-key="${e.id}" data-cd-kind="exam">${p && !p.past ? L.formatCountdown(p) : "Completed"}</div>
         <div class="row-actions">
-          <button class="icon-btn" data-action="edit-exam" data-id="${e.id}" aria-label="Edit">✎</button>
-          <button class="icon-btn danger" data-action="del-exam" data-id="${e.id}" aria-label="Delete">🗑</button>
+          <button class="icon-btn" data-action="edit-exam" data-id="${e.id}" aria-label="Edit">${icon("edit")}</button>
+          <button class="icon-btn danger" data-action="del-exam" data-id="${e.id}" aria-label="Delete">${icon("trash")}</button>
         </div>
       </div>`;
     }).join("");
 
     $("#panel-exams").innerHTML = `
       <div class="page-head">
-        <div><h2>My Exams</h2><p class="sub">${exams.length} exam${exams.length === 1 ? "" : "s"} · sorted by date</p></div>
+        <div><span class="eyebrow">Timetable</span><h2>My Exams</h2><p class="sub">${exams.length} exam${exams.length === 1 ? "" : "s"} · sorted by date</p></div>
         <div class="btn-row">
-          <button class="btn btn-soft" data-action="board-preset">Board presets</button>
-          <button class="btn btn-ghost" data-action="export-ics" data-kind="exam">Export .ics</button>
-          <button class="btn btn-primary" data-action="add-exam">+ Add exam</button>
+          <button class="btn btn-ghost" data-action="board-preset">Board presets</button>
+          <button class="btn btn-ghost" data-action="export-ics" data-kind="exam">${icon("download")} Export</button>
+          <button class="btn btn-primary" data-action="add-exam">${icon("plus")} Add exam</button>
         </div>
       </div>
       ${exams.length ? `<div class="card list-card">${rows}</div>`
@@ -248,18 +288,18 @@
         </div>
         <div class="exam-cd" data-cd-key="${ev.id}" data-cd-kind="event">${ev._cd && !ev._cd.past ? L.formatCountdown(ev._cd) : "—"}</div>
         <div class="row-actions">
-          <button class="icon-btn" data-action="edit-event" data-id="${ev.id}" aria-label="Edit">✎</button>
-          <button class="icon-btn danger" data-action="del-event" data-id="${ev.id}" aria-label="Delete">🗑</button>
+          <button class="icon-btn" data-action="edit-event" data-id="${ev.id}" aria-label="Edit">${icon("edit")}</button>
+          <button class="icon-btn danger" data-action="del-event" data-id="${ev.id}" aria-label="Delete">${icon("trash")}</button>
         </div>
       </div>`;
     }).join("");
 
     $("#panel-dates").innerHTML = `
       <div class="page-head">
-        <div><h2>Important Dates</h2><p class="sub">Practicals, admit cards, pre-boards, projects & results</p></div>
+        <div><span class="eyebrow">Milestones</span><h2>Important Dates</h2><p class="sub">Practicals, admit cards, pre-boards, projects &amp; results</p></div>
         <div class="btn-row">
-          <button class="btn btn-ghost" data-action="export-ics" data-kind="event">Export .ics</button>
-          <button class="btn btn-primary" data-action="add-event">+ Add date</button>
+          <button class="btn btn-ghost" data-action="export-ics" data-kind="event">${icon("download")} Export</button>
+          <button class="btn btn-primary" data-action="add-event">${icon("plus")} Add date</button>
         </div>
       </div>
       <div class="type-legend">${CFG.EVENT_TYPES.map((t) => `<span class="chip ${t.cls}">${esc(t.label)}</span>`).join("")}</div>
@@ -288,8 +328,8 @@
           </div>
           ${prioChip(c.priority)}
           <div class="row-actions">
-            <button class="icon-btn" data-action="edit-chapter" data-sub="${s.id}" data-ch="${c.id}" aria-label="Edit">✎</button>
-            <button class="icon-btn danger" data-action="del-chapter" data-sub="${s.id}" data-ch="${c.id}" aria-label="Delete">🗑</button>
+            <button class="icon-btn" data-action="edit-chapter" data-sub="${s.id}" data-ch="${c.id}" aria-label="Edit">${icon("edit")}</button>
+            <button class="icon-btn danger" data-action="del-chapter" data-sub="${s.id}" data-ch="${c.id}" aria-label="Delete">${icon("trash")}</button>
           </div>
         </div>`;
       }).join("") : `<div class="ch-empty">No chapters yet — add topics to track progress.</div>`;
@@ -303,8 +343,8 @@
           </div>
           <div class="subject-nums">
             <div class="ring ring-sm" style="--pct:${s.pct}"><div class="ring-inner"><strong>${s.pct}%</strong></div></div>
-            <button class="icon-btn" data-action="edit-subject" data-sub="${s.id}" aria-label="Rename subject">✎</button>
-            <button class="icon-btn danger" data-action="del-subject" data-sub="${s.id}" aria-label="Delete subject">🗑</button>
+            <button class="icon-btn" data-action="edit-subject" data-sub="${s.id}" aria-label="Rename subject">${icon("edit")}</button>
+            <button class="icon-btn danger" data-action="del-subject" data-sub="${s.id}" aria-label="Delete subject">${icon("trash")}</button>
           </div>
         </div>
         ${progressbar(s.pct)}
@@ -320,10 +360,10 @@
 
     $("#panel-planner").innerHTML = `
       <div class="page-head">
-        <div><h2>Study Planner</h2><p class="sub">Subject-wise chapters, targets and progress</p></div>
+        <div><span class="eyebrow">Curriculum</span><h2>Study Planner</h2><p class="sub">Subject-wise chapters, targets and progress</p></div>
         <div class="btn-row">
-          <button class="btn btn-soft" data-action="add-subject">+ Subject</button>
-          <button class="btn btn-primary" data-action="add-chapter">+ Chapter</button>
+          <button class="btn btn-ghost" data-action="add-subject">${icon("plus")} Subject</button>
+          <button class="btn btn-primary" data-action="add-chapter">${icon("plus")} Chapter</button>
         </div>
       </div>
       ${subs.length ? `<div class="grid-2">${cards}</div>`
@@ -351,16 +391,16 @@
 
     $("#panel-today").innerHTML = `
       <div class="page-head">
-        <div><h2>Today</h2><p class="sub">${now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · rule-based recommendations</p></div>
-        <div class="btn-row"><button class="btn btn-primary" data-action="complete-all-today">Mark all done</button></div>
+        <div><span class="eyebrow">Focus</span><h2>Today's focus</h2><p class="sub">${now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · rule-based recommendations</p></div>
+        <div class="btn-row"><button class="btn btn-primary" data-action="complete-all-today">${icon("check")} Mark all done</button></div>
       </div>
       <div class="stat-grid three">
-        <div class="stat-card"><div class="stat-value">${plan.length}</div><div class="stat-label">recommended tasks</div></div>
-        <div class="stat-card"><div class="stat-value">${mins}</div><div class="stat-label">minutes planned</div></div>
-        <div class="stat-card"><div class="stat-value">${target}</div><div class="stat-label">min daily target</div></div>
+        <div class="stat-card"><div class="stat-value">${plan.length}</div><div class="stat-label">Recommended tasks</div></div>
+        <div class="stat-card"><div class="stat-value">${mins}</div><div class="stat-label">Minutes planned</div></div>
+        <div class="stat-card"><div class="stat-value">${target}</div><div class="stat-label">Min daily target</div></div>
       </div>
       <div class="card">
-        <div class="card-head"><h3>Recommended study list</h3><span class="badge badge-soft">${plan.length} task${plan.length === 1 ? "" : "s"}</span></div>
+        <div class="card-head"><h3>${icon("check")} Recommended study list</h3><span class="badge badge-soft">${plan.length} task${plan.length === 1 ? "" : "s"}</span></div>
         ${plan.length ? `<div class="task-list">${items}</div>`
           : emptyState("Nothing pending", "Every tracked chapter is complete. Add more chapters in the planner.", `<button class="btn btn-primary" data-action="go" data-view="planner">Open planner</button>`)}
         <p class="footnote">Scoring rules: ${CFG.SCORE_RULES.map((r) => `+${r.points} ${esc(r.label)}`).join(" · ")} — transparent, no random picks.</p>
@@ -397,24 +437,24 @@
 
     $("#panel-progress").innerHTML = `
       <div class="page-head">
-        <div><h2>Progress & Readiness</h2><p class="sub">Readiness = chapter completion × 0.70 + target timeliness × 0.30</p></div>
+        <div><span class="eyebrow">Analytics</span><h2>Progress &amp; Readiness</h2><p class="sub">Readiness = chapter completion × 0.70 + target timeliness × 0.30</p></div>
       </div>
       <div class="stat-grid">
-        <div class="stat-card"><div class="stat-value">${stats.avgReadiness}%</div><div class="stat-label">overall preparation</div></div>
-        <div class="stat-card"><div class="stat-value">${stats.syllabusPct}%</div><div class="stat-label">syllabus complete</div></div>
-        <div class="stat-card"><div class="stat-value">${stats.completedChapters}/${stats.totalChapters}</div><div class="stat-label">chapters done</div></div>
-        <div class="stat-card"><div class="stat-value">${stats.completedExams}/${stats.totalExams}</div><div class="stat-label">exams completed</div></div>
-        <div class="stat-card"><div class="stat-value">${attention.length}</div><div class="stat-label">subjects to focus</div></div>
+        <div class="stat-card"><div class="stat-value">${stats.avgReadiness}%</div><div class="stat-label">Overall preparation</div></div>
+        <div class="stat-card"><div class="stat-value">${stats.syllabusPct}%</div><div class="stat-label">Syllabus complete</div></div>
+        <div class="stat-card"><div class="stat-value">${stats.completedChapters}/${stats.totalChapters}</div><div class="stat-label">Chapters done</div></div>
+        <div class="stat-card"><div class="stat-value">${stats.completedExams}/${stats.totalExams}</div><div class="stat-label">Exams completed</div></div>
+        <div class="stat-card"><div class="stat-value">${attention.length}</div><div class="stat-label">Subjects to focus</div></div>
       </div>
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><h3>Subject completion</h3></div>
+          <div class="card-head"><h3>${icon("chart")} Subject completion</h3></div>
           ${subs.filter((s) => s.total > 0).length ? bars : `<p class="sub">No chapters tracked yet.</p>`}
         </div>
         <div class="card">
-          <div class="card-head"><h3>Needs attention</h3></div>
+          <div class="card-head"><h3>${icon("warning")} Needs attention</h3></div>
           ${attention.length ? `<ul class="warn-list">${attention.map((s) => `<li class="warn-item warn-warn">${esc(s.name)} — ${s.readiness}% readiness, ${s.pct}% chapters done.</li>`).join("")}</ul>`
-            : `<p class="sub">No low-preparation subjects right now. 🎉</p>`}
+            : `<p class="sub">No low-preparation subjects right now.</p>`}
           <p class="footnote">Scores reflect only tracked chapters and target dates — no predicted marks.</p>
         </div>
       </div>
@@ -424,18 +464,18 @@
   /* ================= SETTINGS ================= */
   function renderSettings() {
     $("#panel-settings").innerHTML = `
-      <div class="page-head"><div><h2>Settings</h2><p class="sub">Appearance, study preferences & data</p></div></div>
+      <div class="page-head"><div><span class="eyebrow">Preferences</span><h2>Settings</h2><p class="sub">Appearance, study preferences &amp; data</p></div></div>
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><h3>Appearance</h3></div>
+          <div class="card-head"><h3>${icon("spark")} Appearance</h3></div>
           <p class="sub">Light mode is the default. Your choice is saved and restored on refresh.</p>
-          <div class="btn-row">
-            <button class="btn ${theme === "light" ? "btn-primary" : "btn-soft"}" data-action="set-theme" data-theme="light">☀ Light</button>
-            <button class="btn ${theme === "dark" ? "btn-primary" : "btn-soft"}" data-action="set-theme" data-theme="dark">☾ Dark</button>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn ${theme === "light" ? "btn-primary" : "btn-soft"}" data-action="set-theme" data-theme="light">Light</button>
+            <button class="btn ${theme === "dark" ? "btn-primary" : "btn-soft"}" data-action="set-theme" data-theme="dark">Dark</button>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><h3>Study preferences</h3></div>
+          <div class="card-head"><h3>${icon("sliders")} Study preferences</h3></div>
           <form id="prefsForm" class="stack-form">
             <label class="field"><span class="field-label">Daily study target (minutes)</span>
               <input type="number" name="dailyTarget" min="15" max="720" step="15" value="${Number(state.settings.dailyTarget) || CFG.DAILY_TARGET_DEFAULT}" required>
@@ -444,17 +484,17 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-head"><h3>Calendar export</h3></div>
+          <div class="card-head"><h3>${icon("download")} Calendar export</h3></div>
           <p class="sub">Download exams or important dates as a standard .ics file — opens in Google/Apple/Outlook calendars.</p>
-          <div class="btn-row">
+          <div class="btn-row" style="margin-top:14px">
             <button class="btn btn-soft" data-action="export-ics" data-kind="exam">Exams .ics</button>
             <button class="btn btn-soft" data-action="export-ics" data-kind="event">Dates .ics</button>
           </div>
         </div>
         <div class="card danger-zone">
-          <div class="card-head"><h3>Data</h3></div>
+          <div class="card-head"><h3>${icon("warning")} Data</h3></div>
           <p class="sub">Everything lives in your browser's localStorage. Resetting replaces data with the labelled demo set.</p>
-          <div class="btn-row">
+          <div class="btn-row" style="margin-top:14px">
             <button class="btn btn-soft" data-action="reset-demo">Reset to demo data</button>
             <button class="btn btn-danger" data-action="clear-data">Delete all data</button>
           </div>
@@ -464,13 +504,13 @@
 
   /* ================= RENDER / NAV ================= */
   const VIEWS = {
-    dashboard: { render: renderDashboard, title: "Dashboard", icon: "◧" },
-    exams: { render: renderExams, title: "My Exams", icon: "🗓" },
-    dates: { render: renderDates, title: "Important Dates", icon: "📌" },
-    planner: { render: renderPlanner, title: "Study Planner", icon: "📖" },
-    today: { render: renderToday, title: "Today", icon: "✅" },
-    progress: { render: renderProgress, title: "Progress & Readiness", icon: "📊" },
-    settings: { render: renderSettings, title: "Settings", icon: "⚙" },
+    dashboard: { render: renderDashboard, title: "Dashboard", icon: "dashboard" },
+    exams: { render: renderExams, title: "My Exams", icon: "calendar" },
+    dates: { render: renderDates, title: "Important Dates", icon: "flag" },
+    planner: { render: renderPlanner, title: "Study Planner", icon: "book" },
+    today: { render: renderToday, title: "Today", icon: "check" },
+    progress: { render: renderProgress, title: "Progress", icon: "chart" },
+    settings: { render: renderSettings, title: "Settings", icon: "sliders" },
   };
 
   function render() {
@@ -493,13 +533,23 @@
   /* ================= FORMS / MODALS ================= */
   function examForm(ex = null) {
     const cats = CFG.EXAM_CATEGORIES.map((c) => `<option ${ex && ex.category === c ? "selected" : ""}>${esc(c)}</option>`).join("");
-    const subjList = [...new Set([...CFG.CBSE_SUBJECTS, ...state.exams.map((e) => e.subject)])].map((s) => `<option value="${esc(s)}"></option>`).join("");
+    const curType = ex
+      ? (ex.examType || (ex.board && (CFG.EXAM_TYPES.find((t) => t.board === ex.board) || {}).id) || "other")
+      : "cbse-12";
+    const typeOpts = CFG.EXAM_TYPES.map((t) => `<option value="${t.id}" ${t.id === curType ? "selected" : ""}>${esc(t.label)}</option>`).join("");
+    const subjectsFor = (id) => {
+      const t = CFG.EXAM_TYPES.find((x) => x.id === id);
+      return [...new Set([...(t ? t.subjects : []), ...state.exams.map((e) => e.subject)])];
+    };
     openModal({
       title: ex ? "Edit exam" : "Add exam",
       body: `
-        <label class="field"><span class="field-label">Subject *</span>
-          <input name="subject" list="subjList" required value="${esc(ex ? ex.subject : "")}" placeholder="e.g. Physics">
-          <datalist id="subjList">${subjList}</datalist>
+        <label class="field"><span class="field-label">Exam *</span>
+          <select name="examType" id="examTypeSelect">${typeOpts}</select>
+        </label>
+        <label class="field"><span class="field-label">Subject / paper *</span>
+          <input name="subject" list="subjList" required value="${esc(ex ? ex.subject : "")}" placeholder="e.g. Physics, JEE Main — Session 1, NEET UG">
+          <datalist id="subjList">${subjectsFor(curType).map((s) => `<option value="${esc(s)}"></option>`).join("")}</datalist>
         </label>
         <div class="field-row">
           <label class="field"><span class="field-label">Exam date *</span><input type="date" name="date" required value="${esc(ex ? ex.date : "")}"></label>
@@ -510,19 +560,35 @@
           <label class="field"><span class="field-label">Category</span><select name="category">${cats}</select></label>
         </div>
         <label class="field"><span class="field-label">Board / class</span>
-          <input name="board" list="boardList2" value="${esc(ex ? ex.board || "" : "")}" placeholder="e.g. CBSE Class XII, ICSE Class X">
-          <datalist id="boardList2">${[...new Set([...CFG.BOARD_PRESETS.map((p) => p.label), ...state.exams.map((e2) => e2.board).filter(Boolean)])].map((b) => `<option value="${esc(b)}"></option>`).join("")}</datalist>
+          <input name="board" id="boardInput" list="boardList2" value="${esc(ex ? ex.board || "" : "")}" placeholder="Auto-filled from exam — editable">
+          <datalist id="boardList2">${[...new Set([...CFG.EXAM_TYPES.map((p) => p.board).filter(Boolean), ...state.exams.map((e2) => e2.board).filter(Boolean)])].map((b) => `<option value="${esc(b)}"></option>`).join("")}</datalist>
         </label>
         <label class="field"><span class="field-label">Notes</span><textarea name="notes" rows="2" placeholder="Hall ticket no., reporting time…">${esc(ex ? ex.notes || "" : "")}</textarea></label>`,
       onSubmit(form) {
         if (!validate(form)) return;
         const d = formData(form);
+        const t = CFG.EXAM_TYPES.find((x) => x.id === d.examType);
+        if (t && t.board && !d.board) d.board = t.board;
         if (ex) Object.assign(ex, d);
         else state.exams.push({ id: window.Store.uid(), ...d, demo: false });
         save(); closeModal(); render();
         toast(ex ? "Exam updated" : "Exam added", "ok");
       },
     });
+
+    // exam-type change → refresh subject suggestions + board label
+    const sel = document.querySelector("#examTypeSelect");
+    if (sel) sel.addEventListener("change", () => {
+      const t = CFG.EXAM_TYPES.find((x) => x.id === sel.value) || { subjects: [] };
+      const dl = document.querySelector("#subjList");
+      if (dl) dl.innerHTML = subjectsFor(sel.value).map((s) => `<option value="${esc(s)}"></option>`).join("");
+      const board = document.querySelector("#boardInput");
+      if (board && !board.dataset.touched) board.value = t.board || "";
+      const subj = document.querySelector("input[name=subject]");
+      if (subj) subj.placeholder = t.subjects.length ? `e.g. ${t.subjects[0]}` : "Type your subject / paper";
+    });
+    const boardInput = document.querySelector("#boardInput");
+    if (boardInput) boardInput.addEventListener("input", () => { boardInput.dataset.touched = "1"; });
   }
 
   /* ---- board presets: pick a board → review rows → add ---- */
@@ -536,7 +602,7 @@
     openModal({
       title: "Add board exams",
       body: `
-        <p class="sub">Pick a board preset, or type your own board/class name to add its exams manually.</p>
+        <p class="sub">Pick an exam — CBSE X/XI/XII, ICSE, ISC, JEE or NEET — or type your own board/class name to add its exams manually.</p>
         <div class="preset-cards">${cards}</div>
         <label class="field"><span class="field-label">Other board / class</span>
           <input name="customBoard" list="boardNames" placeholder="e.g. UP Board Class XII, IB, NIOS, State Board Class X">
@@ -577,10 +643,11 @@
               id: window.Store.uid(),
               subject: p.subject,
               board: preset.label,
+              examType: preset.id,
               date: d[`date_${i}`] || p.date,
               time: d[`time_${i}`] || p.time,
               duration: "3 hrs",
-              category: "Board",
+              category: preset.category || "Board",
               notes: "Demo date — replace with your official board timetable.",
               demo: true,
             });
@@ -600,10 +667,10 @@
     const n = presetRowSeq++;
     return `
       <div class="preset-subj-row">
-        <input name="subj_${n}" list="subjList3" required placeholder="Subject name" aria-label="Subject name">
-        <input type="date" name="cdate_${n}" required aria-label="Exam date">
+        <input name="subj_${n}" list="subjList3" placeholder="Subject name" aria-label="Subject name">
+        <input type="date" name="cdate_${n}" aria-label="Exam date">
         <input type="time" name="ctime_${n}" value="09:30" aria-label="Start time">
-        <button type="button" class="icon-btn danger" data-action="rm-preset-row" aria-label="Remove subject">🗑</button>
+        <button type="button" class="icon-btn danger" data-action="rm-preset-row" aria-label="Remove subject">${icon("trash")}</button>
       </div>`;
   };
 
@@ -619,19 +686,20 @@
       title: `${boardName} — add exams`,
       body: `
         <p class="sub">Add the subjects and dates from your board timetable. At least one row required.</p>
-        <div class="preset-head"><span>Subject</span><span>Date</span><span>Time</span><span></span></div>
+        <div class="preset-head"><span>Subject</span><span>Date</span><span>Time</span></div>
         <div id="customRows">${customRowHtml()}${customRowHtml()}${customRowHtml()}</div>
-        <button type="button" class="btn btn-soft add-row-btn" data-action="add-preset-row">+ Add subject</button>
+        <button type="button" class="btn btn-soft add-row-btn" data-action="add-preset-row">${icon("plus")} Add subject</button>
         <datalist id="subjList3">${subjList}</datalist>`,
       submitLabel: "Add exams",
       onSubmit(form) {
-        if (!validate(form)) return;
         const rows = [...form.querySelectorAll(".preset-subj-row")];
         let added = 0;
         for (const row of rows) {
           const subject = row.querySelector("input[name^=subj_]").value.trim();
           const date = row.querySelector("input[type=date]").value;
-          if (!subject || !date) continue;
+          // skip untouched rows; a half-filled row is a mistake
+          if (!subject && !date) continue;
+          if (!subject || !date) { toast("Fill both subject and date, or clear the row", "err"); return; }
           state.exams.push({
             id: window.Store.uid(),
             subject,
@@ -931,18 +999,26 @@
 
   /* ================= BOOT ================= */
   function boot() {
-    // sidebar nav
-    $("#sideNav").innerHTML = Object.entries(VIEWS).map(([key, v]) =>
-      `<button class="nav-item ${key === view ? "active" : ""}" data-action="go" data-view="${key}">
-        <span class="nav-ico">${v.icon}</span>${esc(v.title)}
-      </button>`).join("");
+    const navBtn = (key) => {
+      const v = VIEWS[key];
+      return `<button class="nav-item ${key === view ? "active" : ""}" data-action="go" data-view="${key}">
+        <span class="nav-ico">${icon(v.icon)}</span>${esc(v.title)}
+      </button>`;
+    };
 
-    // Buddy chatbot — standalone page, linked as a nav section
-    const chatLink = document.createElement("a");
-    chatLink.className = "nav-item";
-    chatLink.href = "chatbot.html";
-    chatLink.innerHTML = `<span class="nav-ico">💬</span>Buddy Chat`;
-    $("#sideNav").appendChild(chatLink);
+    $("#sideNav").innerHTML = `
+      <div class="nav-group">
+        <p class="nav-label">Workspace</p>
+        ${["dashboard", "exams", "dates", "planner", "today", "progress"].map(navBtn).join("")}
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">Assistant</p>
+        <a class="nav-item" href="chatbot.html"><span class="nav-ico">${icon("chat")}</span>Buddy Chat</a>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">Preferences</p>
+        ${navBtn("settings")}
+      </div>`;
 
     // theme toggle lives in topbar
     $("#themeToggle").addEventListener("click", () => applyTheme(theme === "dark" ? "light" : "dark"));
@@ -951,7 +1027,7 @@
     go("dashboard");
     startTick();
 
-    console.log(`%c🎯 ${CFG.APP_NAME} v${CFG.VERSION}`, "color:#4F46E5;font-weight:bold");
+    console.log(`%c${CFG.APP_NAME} v${CFG.VERSION}`, "color:#17181a;font-weight:700");
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
