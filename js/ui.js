@@ -1,13 +1,12 @@
 /* ============================================================
-   UI — DOM helpers, toasts, rendering. No business logic here.
+   UI — DOM helpers, toasts, modal, confirm (ExamPilot)
    ============================================================ */
 window.UI = (() => {
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => [...document.querySelectorAll(sel)];
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-  /** escape untrusted strings before injecting into HTML */
   function esc(s) {
-    return String(s).replace(
+    return String(s ?? "").replace(
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
     );
@@ -15,66 +14,65 @@ window.UI = (() => {
 
   function toast(msg, type = "") {
     const wrap = $("#toastWrap");
+    if (!wrap) return;
     const el = document.createElement("div");
     el.className = `toast ${type}`;
+    el.setAttribute("role", "status");
     el.textContent = msg;
     wrap.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("show"));
     setTimeout(() => {
-      el.style.opacity = "0";
-      el.style.transition = "opacity .3s";
-      setTimeout(() => el.remove(), 300);
-    }, 3000);
+      el.classList.remove("show");
+      setTimeout(() => el.remove(), 320);
+    }, 2800);
   }
 
-  function setLoading(on, label = "Working…") {
-    const btn = $("#runBtn");
-    btn.disabled = on;
-    btn.innerHTML = on ? `<span class="loading"><span class="spinner"></span>${esc(label)}</span>` : "▶ Run";
+  /* -------- modal: builds a dialog from an HTML form -------- */
+  let modalSubmit = null;
+
+  function openModal({ title, body, submitLabel = "Save", onSubmit, wide }) {
+    const root = $("#modalRoot");
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+          <div class="modal-head">
+            <h3>${esc(title)}</h3>
+            <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+          </div>
+          <form class="modal-form" novalidate>
+            <div class="modal-body">${body}</div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+              <button type="submit" class="btn btn-primary">${esc(submitLabel)}</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
+    root.hidden = false;
+    document.body.classList.add("modal-open");
+    modalSubmit = onSubmit;
+
+    const first = root.querySelector("input:not([type=hidden]), select, textarea");
+    if (first) setTimeout(() => first.focus(), 40);
   }
 
-  function renderStats(stats) {
-    const grid = $("#resultGrid");
-    grid.innerHTML = stats
-      .map(
-        (s) => `
-      <div class="card stat-card">
-        <div class="stat-value">${esc(s.value)}</div>
-        <div class="stat-label">${esc(s.label)}</div>
-      </div>`
-      )
-      .join("");
+  function closeModal() {
+    const root = $("#modalRoot");
+    root.innerHTML = "";
+    root.hidden = true;
+    document.body.classList.remove("modal-open");
+    modalSubmit = null;
   }
 
-  function renderOutput(text) {
-    $("#output").textContent = typeof text === "string" ? text : JSON.stringify(text, null, 2);
+  function isOpen() { return !$("#modalRoot").hidden; }
+
+  /** confirm dialog via native confirm — reliable & keyboard friendly */
+  function confirm(msg) {
+    return window.confirm(msg);
   }
 
-  function showResults({ stats, output, ms }) {
-    const section = $("#resultsSection");
-    section.hidden = false;
-    renderStats(stats || []);
-    renderOutput(output);
-    $("#timingBadge").textContent = `${ms ?? 0} ms`;
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function hideResults() {
-    $("#resultsSection").hidden = true;
-    $("#resultGrid").innerHTML = "";
-    $("#output").textContent = "—";
-  }
-
-  async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("Copied to clipboard", "ok");
-    } catch {
-      toast("Copy failed — select manually", "err");
-    }
-  }
-
-  function download(filename, data) {
-    const blob = new Blob([data], { type: "application/json" });
+  function download(filename, data, mime = "text/plain") {
+    const blob = new Blob([data], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -84,5 +82,22 @@ window.UI = (() => {
     toast(`Saved ${filename}`, "ok");
   }
 
-  return { $, $$, esc, toast, setLoading, showResults, hideResults, copy, download, renderStats, renderOutput };
+  function formData(form) {
+    const fd = new FormData(form);
+    const out = {};
+    for (const [k, v] of fd.entries()) out[k] = String(v).trim();
+    return out;
+  }
+
+  function validate(form) {
+    const invalid = form.querySelector(":invalid");
+    if (invalid) {
+      invalid.reportValidity();
+      invalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  return { $, $$, esc, toast, openModal, closeModal, isOpen, confirm, download, formData, validate, get modalSubmit() { return modalSubmit; } };
 })();

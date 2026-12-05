@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Buddy — ExamPilot's academic & mental wellbeing chatbot for students" />
+  <title>Buddy — Study &amp; Wellbeing Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+  <!-- restore theme before first paint to avoid flash -->
+  <script>try{var t=localStorage.getItem("exampilot.theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body>
+  <div class="shell">
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+      <header class="topbar">
+        <a class="brand" href="./" title="Back to ExamPilot">
+          <span class="brand-mark">🎯</span>
+          <span class="brand-text">Exam<em>Pilot</em></span>
+        </a>
+        <h1 class="page-title">💬 Buddy <span class="title-sub">Study &amp; wellbeing</span></h1>
+        <div class="top-actions">
+          <span class="badge badge-soft" id="providerBadge" title="AI provider used for the last reply">AI · ready</span>
+          <button class="btn btn-ghost" id="clearBtn" title="Start a fresh conversation">New chat</button>
+          <a class="btn btn-ghost" href="./">Home</a>
+          <button class="btn btn-ghost" id="themeToggle" aria-label="Toggle theme">🌙</button>
+        </div>
+      </header>
+
+      <main class="content chat-content">
+        <div class="chat-shell card">
+
+          <!-- chat header strip -->
+          <div class="chat-head">
+            <div class="chat-id">
+              <div class="chat-id-avatar" aria-hidden="true">💬</div>
+              <div class="chat-id-text">
+                <h2>Buddy</h2>
+                <p class="chat-sub">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  Study plans · revision · exam stress · motivation
+                </p>
+              </div>
+            </div>
+            <span class="badge chip-online" aria-hidden="true">Online</span>
+          </div>
+
+          <!-- messages render here -->
+          <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+          <!-- quick prompts -->
+          <div class="chat-suggest">
+            <span class="suggest-label">Try asking</span>
+            <div class="chat-chips" id="chatChips">
+              <button type="button" class="qchip">Make me a study plan for tomorrow</button>
+              <button type="button" class="qchip">I'm stressed about my exams</button>
+              <button type="button" class="qchip">I can't focus while studying</button>
+              <button type="button" class="qchip">I feel burned out</button>
+              <button type="button" class="qchip">How do I revise effectively?</button>
+              <button type="button" class="qchip">I feel anxious about my results</button>
+            </div>
+          </div>
+
+          <!-- input -->
+          <form class="chat-form" id="chatForm" novalidate>
+            <div class="chat-input-wrap">
+              <textarea id="chatInput" rows="1" placeholder="Message Buddy…  (Enter to send, Shift+Enter for new line)" aria-label="Message"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary send-btn" id="sendBtn">
+              Send <span class="send-arrow" aria-hidden="true">↑</span>
+            </button>
+          </form>
+
+          <p class="chat-note">
+            Buddy helps with <strong>academics</strong> &amp; <strong>mental wellbeing</strong> only — and is not a doctor or therapist.
+            In a crisis, call <strong>Tele-MANAS 14416</strong> or <strong>112</strong>.
+          </p>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <p>ExamPilot · Buddy is an AI assistant, not a professional counselor</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script src="js/chatbot.js"></script>
+</body>
+</html>

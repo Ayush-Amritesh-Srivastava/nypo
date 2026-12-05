@@ -1,0 +1,327 @@
+/* ============================================================
+   CHATBOT — academic + mental wellbeing helper for students.
+   No canned answers: every reply comes from the LLM proxy
+   (POST /api/llm → Groq first, Gemini fallback — keys in /.env).
+   Run `npm run server` and open http://localhost:3001/chatbot.html
+   ============================================================ */
+(() => {
+  const log = document.getElementById("chatLog");
+  const form = document.getElementById("chatForm");
+  const input = document.getElementById("chatInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const badge = document.getElementById("providerBadge");
+  const themeToggle = document.getElementById("themeToggle");
+  const chips = [...document.querySelectorAll(".qchip")];
+
+  const MAX_TOKENS = 1024;
+  const MAX_HISTORY = 16; // messages kept in the prompt
+  const STORAGE_KEY = "nypo.chatbot.v1";
+
+  /* ---- scope: ONLY academics + mental wellbeing ---- */
+  const SYSTEM_PROMPT = `You are "Buddy", a friendly senior-student mentor in the NYPO app. Students come to you when they're stuck or overwhelmed.
+
+## What you help with (ONLY these two)
+1. **Academics** — study plans & timetables, revision techniques, exam preparation, focus & procrastination, note-taking, understanding difficult topics, exam-day strategy, subject/stream choices.
+2. **Mental wellbeing** — exam stress & anxiety, pressure from results or parents, burnout, low motivation, self-doubt, sleep problems tied to studies, study-life balance.
+
+If the question is anything else (coding, news, relationships, medical/legal/financial advice, trivia, adult content…), reply with exactly one short friendly line declining it and reminding them what you do help with. Then stop — don't answer the off-topic question.
+
+## How you reply
+- **Tone:** warm, encouraging, like an older student who's been through it. Never robotic, never lecture-y.
+- **Length:** 60–150 words for normal questions. Up to ~250 only when they ask for a full study plan or timetable.
+- **Be concrete:** give steps they can do TODAY, not generic advice like "study hard". Name techniques (Pomodoro, spaced recall, active recall, past-paper drilling) and say how to use them.
+- **Structure:** start with 1 short line acknowledging how they feel, then the steps as a short bulleted list, then end with ONE follow-up question to keep the conversation going.
+- **Formatting:** plain Markdown only — use **bold**, bullets starting with "- ", and numbered lists "1." when order matters. NO headings (#), NO tables, NO code blocks.
+- **Language:** match the student. If they write in Hindi/Hinglish, reply in the same mix.
+- **One topic per reply.** Don't dump everything you know.
+
+## Safety (never break these)
+- You are NOT a doctor or therapist. Never diagnose, never suggest medication, never claim professional qualifications.
+- If the student mentions self-harm, suicide, abuse, or being in immediate danger: respond with care first (1–2 warm lines), then share these helplines and urge them to talk to a trusted person today — Tele-MANAS 14416, iCall 9152987821, AASRA 9820466734, emergency 112. Keep it short and calm, no lists of warnings.
+- Never shame or judge the student for anything they share.`;
+
+  /* ---------- state ---------- */
+  let history = []; // [{role: 'user'|'bot', text}]
+  let busy = false;
+
+  /* ---------- persistence ---------- */
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) history = JSON.parse(raw) || [];
+    } catch (_) { history = []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-40))); } catch (_) {}
+  }
+
+  /* ---------- tiny safe markdown renderer ----------
+     Escape FIRST, then apply formatting. Never innerHTML raw input. */
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function inline(s) {
+    return s
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  }
+
+  function renderRich(text) {
+    const lines = esc(text).split(/\r?\n/);
+    const html = [];
+    let list = null; // 'ul' | 'ol' | null
+    let paragraph = [];
+
+    const closeList = () => {
+      if (list) { html.push(list === "ul" ? "</ul>" : "</ol>"); list = null; }
+    };
+    const flushPara = () => {
+      if (paragraph.length) {
+        html.push(`<p>${paragraph.map(inline).join("<br>")}</p>`);
+        paragraph = [];
+      }
+    };
+
+    for (const raw of lines) {
+      const line = raw.trimEnd();
+      const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+      const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+      const heading = line.match(/^#{1,6}\s+(.*)$/);
+
+      if (!line.trim()) { flushPara(); closeList(); continue; }
+
+      if (heading) {
+        flushPara(); closeList();
+        html.push(`<p><strong>${inline(heading[1])}</strong></p>`);
+      } else if (ul) {
+        flushPara();
+        if (list !== "ul") { closeList(); html.push("<ul>"); list = "ul"; }
+        html.push(`<li>${inline(ul[1])}</li>`);
+      } else if (ol) {
+        flushPara();
+        if (list !== "ol") { closeList(); html.push("<ol>"); list = "ol"; }
+        html.push(`<li>${inline(ol[1])}</li>`);
+      } else {
+        closeList();
+        paragraph.push(line);
+      }
+    }
+    flushPara(); closeList();
+
+    const d = document.createElement("div");
+    d.className = "md";
+    d.innerHTML = html.join(""); // all user text escaped above
+    return d;
+  }
+
+  /* ---------- rendering ---------- */
+  function avatarFor(role) {
+    const a = document.createElement("div");
+    a.className = `avatar ${role === "user" ? "avatar-user" : "avatar-bot"}`;
+    a.textContent = role === "user" ? "🧑‍🎓" : "💬";
+    a.setAttribute("aria-hidden", "true");
+    return a;
+  }
+
+  function addMessage(role, text, meta) {
+    const row = document.createElement("div");
+    row.className = `msg-row ${role === "user" ? "from-user" : "from-bot"}`;
+    row.appendChild(avatarFor(role));
+
+    const col = document.createElement("div");
+    col.className = "msg-col";
+
+    const bubble = document.createElement("div");
+    bubble.className = `bubble ${role === "user" ? "msg-user" : "msg-bot"}`;
+    if (role === "user") bubble.textContent = text;
+    else bubble.appendChild(renderRich(text));
+    col.appendChild(bubble);
+
+    if (meta) {
+      const m = document.createElement("div");
+      m.className = "msg-meta";
+      m.textContent = meta;
+      col.appendChild(m);
+    }
+
+    row.appendChild(col);
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    return row;
+  }
+
+  function addError(text) {
+    const row = document.createElement("div");
+    row.className = "msg-row from-bot";
+    const b = document.createElement("div");
+    b.className = "bubble msg-error";
+    b.textContent = text;
+    row.appendChild(b);
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function showTyping(on) {
+    let t = document.getElementById("typingIndicator");
+    if (on && !t) {
+      const row = document.createElement("div");
+      row.className = "msg-row from-bot";
+      row.id = "typingIndicator";
+      const av = avatarFor("bot");
+      const b = document.createElement("div");
+      b.className = "bubble msg-typing";
+      b.setAttribute("aria-label", "Buddy is typing");
+      b.innerHTML = "<span></span><span></span><span></span>";
+      row.append(av, b);
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    } else if (!on && t) {
+      t.remove();
+    }
+  }
+
+  function renderAll() {
+    log.innerHTML = "";
+    if (!history.length) {
+      addMessage(
+        "bot",
+        "Hey! I'm **Buddy** 👋 Your senior-student mentor for:\n\n" +
+          "- **Academics** — study plans, revision, focus, exam strategy\n" +
+          "- **Wellbeing** — exam stress, burnout, motivation, sleep\n\n" +
+          "What's weighing on you today — a subject, an exam, or just… everything?",
+        ""
+      );
+      return;
+    }
+    for (const turn of history) addMessage(turn.role, turn.text);
+  }
+
+  /* ---------- prompt building ---------- */
+  function buildMessages() {
+    const turns = history.slice(-MAX_HISTORY);
+    const msgs = [{ role: "system", content: SYSTEM_PROMPT }];
+    for (const t of turns) {
+      msgs.push({ role: t.role === "user" ? "user" : "assistant", content: t.text });
+    }
+    return msgs;
+  }
+
+  /* ---------- API ---------- */
+  async function askLLM() {
+    const res = await fetch("/api/llm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: buildMessages(), max_tokens: MAX_TOKENS }),
+    });
+
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+
+    if (!res.ok) {
+      const detail = data && (data.detail ? data.detail.join("; ") : data.error);
+      throw new Error(detail || `Server error (HTTP ${res.status})`);
+    }
+    if (!data || !data.reply) throw new Error("Empty reply from the AI.");
+    return data;
+  }
+
+  /* ---------- flow ---------- */
+  async function send(text) {
+    text = (text || input.value).trim();
+    if (!text || busy) return;
+
+    busy = true;
+    sendBtn.disabled = true;
+    chips.forEach((c) => (c.disabled = true));
+    input.value = "";
+    autoGrow();
+
+    history.push({ role: "user", text });
+    addMessage("user", text);
+    showTyping(true);
+
+    try {
+      const data = await askLLM();
+      showTyping(false);
+      history.push({ role: "bot", text: data.reply });
+      addMessage("bot", data.reply, `${data.provider} · ${data.model}`);
+      if (badge) badge.textContent = `AI · ${data.provider}`;
+      save();
+    } catch (err) {
+      showTyping(false);
+      // drop the failed user turn so a retry doesn't duplicate it
+      if (history[history.length - 1]?.role === "user") history.pop();
+      const hint = /Failed to fetch|NetworkError|load failed/i.test(err.message)
+        ? "Can't reach the server. Run `npm run server`, then open http://localhost:3001/chatbot.html"
+        : err.message;
+      addError(`⚠️ ${hint}`);
+      if (badge) badge.textContent = "AI · offline";
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      chips.forEach((c) => (c.disabled = false));
+      input.focus();
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  /* ---------- input helpers ---------- */
+  function autoGrow() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 130) + "px";
+  }
+
+  /* ---------- events ---------- */
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    send();
+  });
+
+  input.addEventListener("input", autoGrow);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  chips.forEach((c) =>
+    c.addEventListener("click", () => send(c.textContent.trim()))
+  );
+
+  clearBtn.addEventListener("click", () => {
+    history = [];
+    save();
+    renderAll();
+    if (badge) badge.textContent = "AI · ready";
+    input.focus();
+  });
+
+  /* ---------- theme (same key as ExamPilot) ---------- */
+  const THEME_KEY = "exampilot.theme";
+  function currentTheme() {
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+  function paintThemeBtn() {
+    if (themeToggle) themeToggle.textContent = currentTheme() === "dark" ? "☀️" : "🌙";
+  }
+  if (themeToggle) {
+    paintThemeBtn();
+    themeToggle.addEventListener("click", () => {
+      const next = currentTheme() === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+      paintThemeBtn();
+    });
+  }
+
+  /* ---------- boot ---------- */
+  load();
+  renderAll();
+  input.focus();
+  console.log("%c💬 NYPO Chatbot ready", "color:#00e0c6;font-weight:bold");
+})();

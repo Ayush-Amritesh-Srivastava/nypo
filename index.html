@@ -1,126 +1,66 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="NYPO — hackathon prototype" />
-  <title>NYPO</title>
+  <meta name="description" content="ExamPilot — Board Examination Countdown & Smart Study Command Center for CBSE Class XII" />
+  <title>ExamPilot — Board Exam Countdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+  <!-- restore theme before first paint to avoid flash -->
+  <script>try{var t=localStorage.getItem("exampilot.theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
-  <!-- ============ HEADER ============ -->
-  <header class="app-header">
-    <div class="container header-inner">
-      <a class="brand" href="./">
-        <span class="brand-mark">⚡</span>
-        <span class="brand-name">NYPO</span>
-      </a>
-      <nav class="nav">
-        <button class="btn btn-ghost" data-action="reset">Reset</button>
-        <button class="btn btn-primary" data-action="run">Run Demo</button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- ============ HERO / INPUT ============ -->
-  <section class="hero">
-    <div class="container">
-      <span class="badge">Hackathon Prototype</span>
-      <h1 class="hero-title">Describe the problem.<br /><span class="gradient-text">Get a working demo.</span></h1>
-      <p class="hero-sub">Drop your inputs below and hit Run. Everything is client-side, so it works offline and deploys free.</p>
-
-      <div class="card input-card">
-        <label class="field">
-          <span class="field-label">Input / Query</span>
-          <textarea id="userInput" rows="4" placeholder="Paste text, a URL, a question, or your problem input…"></textarea>
-        </label>
-
-        <div class="field-row">
-          <label class="field">
-            <span class="field-label">Mode</span>
-            <select id="mode">
-              <option value="analyze">Analyze</option>
-              <option value="summarize">Summarize</option>
-              <option value="extract">Extract</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="field-label">Data source</span>
-            <select id="source">
-              <option value="local">Sample data (offline)</option>
-              <option value="api">Live API</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="btn-row">
-          <button class="btn btn-primary btn-lg" id="runBtn">▶ Run</button>
-          <button class="btn btn-ghost btn-lg" id="clearBtn">Clear</button>
-        </div>
+  <div class="shell">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark">🎯</span>
+        <span class="brand-text">Exam<em>Pilot</em></span>
       </div>
-    </div>
-  </section>
-
-  <!-- ============ RESULTS ============ -->
-  <section class="results" id="resultsSection" hidden>
-    <div class="container">
-      <div class="results-head">
-        <h2>Results</h2>
-        <div class="btn-row">
-          <button class="btn btn-ghost" id="copyBtn">Copy</button>
-          <button class="btn btn-ghost" id="exportBtn">Export JSON</button>
-        </div>
+      <nav class="side-nav" id="sideNav" aria-label="Main navigation"></nav>
+      <div class="sidebar-foot">
+        <span class="badge badge-soft">CBSE Class XII</span>
+        <p>Board Examination Countdown</p>
       </div>
+    </aside>
+    <div class="nav-scrim" id="navScrim"></div>
 
-      <div class="grid" id="resultGrid"></div>
-
-      <div class="card">
-        <div class="card-head">
-          <h3>Detailed output</h3>
-          <span class="badge badge-soft" id="timingBadge">0 ms</span>
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+        <div class="top-actions">
+          <button class="btn btn-ghost" id="themeToggle" aria-label="Toggle theme"></button>
         </div>
-        <pre class="code-block" id="output">—</pre>
-      </div>
+      </header>
+
+      <main class="content">
+        <section class="view-panel" data-panel="dashboard" id="panel-dashboard"></section>
+        <section class="view-panel" data-panel="exams" id="panel-exams" hidden></section>
+        <section class="view-panel" data-panel="dates" id="panel-dates" hidden></section>
+        <section class="view-panel" data-panel="planner" id="panel-planner" hidden></section>
+        <section class="view-panel" data-panel="today" id="panel-today" hidden></section>
+        <section class="view-panel" data-panel="progress" id="panel-progress" hidden></section>
+        <section class="view-panel" data-panel="settings" id="panel-settings" hidden></section>
+      </main>
+
+      <footer class="app-footer">
+        <p>ExamPilot · Data stays in your browser · Demo dates are samples, not official CBSE dates</p>
+      </footer>
     </div>
-  </section>
+  </div>
 
-  <!-- ============ FEATURES ============ -->
-  <section class="features">
-    <div class="container">
-      <div class="grid grid-3" id="featureGrid">
-        <div class="card feature">
-          <div class="feature-icon">⚡</div>
-          <h3>Zero build</h3>
-          <p>Plain HTML/CSS/JS. No <code>npm install</code>, no bundler, no waiting.</p>
-        </div>
-        <div class="card feature">
-          <div class="feature-icon">🌐</div>
-          <h3>Runs anywhere</h3>
-          <p>GitHub Pages for the frontend. Render only if you need a backend.</p>
-        </div>
-        <div class="card feature">
-          <div class="feature-icon">🧩</div>
-          <h3>Swappable logic</h3>
-          <p>Replace <code>js/logic.js</code> with your real solution. UI stays untouched.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ FOOTER ============ -->
-  <footer class="app-footer">
-    <div class="container">
-      <p>NYPO · Built for the 60-minute hackathon</p>
-    </div>
-  </footer>
-
-  <!-- toast -->
+  <!-- modal + toasts -->
+  <div id="modalRoot" hidden></div>
   <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
   <script src="js/config.js"></script>
-  <script src="js/brand.js"></script>
-  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>

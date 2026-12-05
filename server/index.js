@@ -46,7 +46,23 @@ app.post("/api/analyze", (req, res) => {
 const GROQ_MODEL = "qwen/qwen3.8-27b";
 const GEMINI_MODEL = "gemini-3.5-flash";
 
-async function viaGroq(prompt, maxTokens) {
+// Accepts EITHER { messages: [{role, content}] } (preferred — keeps the
+// system prompt as a real system message) OR { prompt } (legacy single string).
+function normalizeMessages(body) {
+  const { prompt, messages } = body || {};
+  let msgs = Array.isArray(messages) ? messages : null;
+  if (!msgs && typeof prompt === "string" && prompt.trim()) {
+    msgs = [{ role: "user", content: prompt }];
+  }
+  if (!msgs) return null;
+  const roles = new Set(["system", "user", "assistant"]);
+  const clean = msgs
+    .filter((m) => m && roles.has(m.role) && typeof m.content === "string" && m.content.trim())
+    .map((m) => ({ role: m.role, content: m.content }));
+  return clean.length ? clean : null;
+}
+
+async function viaGroq(messages, maxTokens) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error("no GROQ key");
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -54,7 +70,7 @@ async function viaGroq(prompt, maxTokens) {
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: GROQ_MODEL,
-      messages: [{ role: "user", content: prompt }],
+      messages,
       max_tokens: maxTokens,
     }),
   });
@@ -63,15 +79,29 @@ async function viaGroq(prompt, maxTokens) {
   return { reply: data.choices?.[0]?.message?.content || "", model: GROQ_MODEL, provider: "groq" };
 }
 
-async function viaGemini(prompt, maxTokens) {
+async function viaGemini(messages, maxTokens) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("no GEMINI key");
+
+  // Gemini wants system instructions separate from the turn-taking contents.
+  const systemText = messages
+    .filter((m) => m.role === "system")
+    .map((m) => m.content)
+    .join("\n\n");
+  const contents = messages
+    .filter((m) => m.role !== "system")
+    .map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    }));
+
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
   const r = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
+      contents,
+      ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
       generationConfig: { maxOutputTokens: maxTokens },
     }),
   });
@@ -86,14 +116,14 @@ async function viaGemini(prompt, maxTokens) {
 
 // Auto-fallback: Groq first (faster), Gemini if Groq fails.
 app.post("/api/llm", async (req, res) => {
-  const prompt = (req.body && req.body.prompt) || "";
-  const maxTokens = Number(req.body && req.body.max_tokens) || 600;
-  if (!prompt.trim()) return res.status(400).json({ error: "prompt is required" });
+  const messages = normalizeMessages(req.body);
+  const maxTokens = Number(req.body && req.body.max_tokens) || 1024;
+  if (!messages) return res.status(400).json({ error: "messages[] or prompt is required" });
 
   const errors = [];
   for (const fn of [viaGroq, viaGemini]) {
     try {
-      const out = await fn(prompt, maxTokens);
+      const out = await fn(messages, maxTokens);
       if (out.reply) return res.json(out);
       errors.push(`${out.provider}: empty reply`);
     } catch (e) {
