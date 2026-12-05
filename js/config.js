@@ -1,5 +1,5 @@
 /* ============================================================
-   CONFIG — ExamPilot app constants, CBSE preset, event types
+   CONFIG — ExamPilot app constants, board presets, event types
    ============================================================ */
 window.CONFIG = {
   APP_NAME: "ExamPilot",
@@ -31,7 +31,7 @@ window.CONFIG = {
     {
       id: "cbse-12",
       label: "CBSE Class XII",
-      blurb: "6 subjects · Feb–Mar 2027",
+      blurb: "10 subjects · Feb–Mar 2027",
       subjects: [
         { subject: "Physics", date: "2027-02-18", time: "09:30" },
         { subject: "Chemistry", date: "2027-02-20", time: "09:30" },
@@ -73,19 +73,8 @@ window.CONFIG = {
     },
   ],
 
-  // DEMO dates — clearly editable, NOT official CBSE dates.
-  CBSE_PRESET: [
-    { subject: "Physics", date: "2027-02-18", time: "09:30" },
-    { subject: "Chemistry", date: "2027-02-20", time: "09:30" },
-    { subject: "Mathematics", date: "2027-02-25", time: "09:30" },
-    { subject: "English", date: "2027-03-02", time: "09:30" },
-    { subject: "Computer Science", date: "2027-03-06", time: "09:30" },
-    { subject: "Biology", date: "2027-03-09", time: "09:30" },
-    { subject: "Economics", date: "2027-03-12", time: "09:30" },
-    { subject: "Accountancy", date: "2027-03-16", time: "09:30" },
-    { subject: "Business Studies", date: "2027-03-19", time: "09:30" },
-    { subject: "Physical Education", date: "2027-03-23", time: "09:30" },
-  ],
+  // Legacy alias — old code/docs expect CONFIG.CBSE_PRESET (CBSE XII subjects).
+  get CBSE_PRESET() { return this.BOARD_PRESETS[0].subjects; },
 
   EXAM_CATEGORIES: ["Board", "Pre-Board", "Practical", "Unit Test", "Custom"],
 
