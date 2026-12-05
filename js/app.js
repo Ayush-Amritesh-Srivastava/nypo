@@ -157,8 +157,8 @@
           <button class="btn btn-ghost" data-action="go" data-view="today">Today's plan</button>
         </div>
       </div>
-      <div class="hero-ring" style="--pct:${stats.syllabusPct}">
-        <div class="ring"><div class="ring-inner"><strong>${stats.syllabusPct}%</strong><span>Syllabus</span></div></div>
+      <div class="hero-ring">
+        <div class="ring" style="--pct:${stats.syllabusPct}"><div class="ring-inner"><strong>${stats.syllabusPct}%</strong><span>Syllabus</span></div></div>
       </div>`
       : `<div class="hero-main">
           <div class="hero-top"><span class="hero-eyebrow"><span class="live-dot"></span> Next exam</span></div>
