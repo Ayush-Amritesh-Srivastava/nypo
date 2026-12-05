@@ -303,6 +303,8 @@
           </div>
           <div class="subject-nums">
             <div class="ring ring-sm" style="--pct:${s.pct}"><div class="ring-inner"><strong>${s.pct}%</strong></div></div>
+            <button class="icon-btn" data-action="edit-subject" data-sub="${s.id}" aria-label="Rename subject">✎</button>
+            <button class="icon-btn danger" data-action="del-subject" data-sub="${s.id}" aria-label="Delete subject">🗑</button>
           </div>
         </div>
         ${progressbar(s.pct)}
@@ -651,6 +653,29 @@
     });
   }
 
+  function editSubjectForm(subId) {
+    const sub = state.subjects.find((s) => s.id === subId);
+    if (!sub) return;
+    openModal({
+      title: "Rename subject",
+      body: `<label class="field"><span class="field-label">Subject name *</span><input name="name" required value="${esc(sub.name)}"></label>`,
+      submitLabel: "Save",
+      onSubmit(form) {
+        if (!validate(form)) return;
+        const d = formData(form);
+        if (state.subjects.some((s) => s.id !== sub.id && s.name.toLowerCase() === d.name.toLowerCase())) {
+          toast("Subject already exists", "err"); return;
+        }
+        const old = sub.name;
+        sub.name = d.name;
+        // keep exams pointing at the renamed subject
+        state.exams.forEach((e) => { if (e.subject === old) e.subject = d.name; });
+        save(); closeModal(); render();
+        toast("Subject renamed", "ok");
+      },
+    });
+  }
+
   /* ================= ICS ================= */
   function exportICS(kind) {
     const now = new Date();
@@ -703,6 +728,15 @@
       }
 
       case "add-subject": addSubjectForm(); break;
+      case "edit-subject": editSubjectForm(btn.dataset.sub); break;
+      case "del-subject": {
+        const sub = state.subjects.find((s) => s.id === btn.dataset.sub);
+        if (sub && confirm(`Delete ${sub.name} and all its chapters?`)) {
+          state.subjects = state.subjects.filter((s) => s.id !== btn.dataset.sub);
+          save(); render(); toast("Subject deleted");
+        }
+        break;
+      }
       case "add-chapter": chapterForm(btn.dataset.sub || null); break;
       case "edit-chapter": chapterForm(btn.dataset.sub, btn.dataset.ch); break;
       case "del-chapter": {

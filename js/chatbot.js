@@ -211,22 +211,46 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
   }
 
   /* ---------- API ---------- */
+  // Local dev server first; on static hosts (GitHub Pages → 405) fall back to Render.
+  const API_ENDPOINTS = [
+    "/api/llm",
+    "https://nypo-api.onrender.com/api/llm",
+  ];
+
   async function askLLM() {
-    const res = await fetch("/api/llm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: buildMessages(), max_tokens: MAX_TOKENS }),
-    });
+    let lastErr = null;
+    for (const url of API_ENDPOINTS) {
+      let res;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: buildMessages(), max_tokens: MAX_TOKENS }),
+        });
+      } catch (e) {
+        lastErr = new Error("Can't reach the AI server.");
+        continue; // network error → try next endpoint
+      }
 
-    let data = null;
-    try { data = await res.json(); } catch (_) {}
+      // static host doesn't accept POST → try the next endpoint
+      if (res.status === 405 || res.status === 404) {
+        lastErr = new Error(`Server error (HTTP ${res.status})`);
+        continue;
+      }
 
-    if (!res.ok) {
-      const detail = data && (data.detail ? data.detail.join("; ") : data.error);
-      throw new Error(detail || `Server error (HTTP ${res.status})`);
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+
+      if (!res.ok) {
+        const detail = data && (data.detail ? data.detail.join("; ") : data.error);
+        throw new Error(detail || `Server error (HTTP ${res.status})`);
+      }
+      if (!data || !data.reply) throw new Error("Empty reply from the AI.");
+      return data;
     }
-    if (!data || !data.reply) throw new Error("Empty reply from the AI.");
-    return data;
+    throw new Error(
+      "AI server unreachable — run `npm run server` and open http://localhost:3001/chatbot.html (hosted mode needs the Render API from render.yaml)."
+    );
   }
 
   /* ---------- flow ---------- */
@@ -255,8 +279,8 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
       showTyping(false);
       // drop the failed user turn so a retry doesn't duplicate it
       if (history[history.length - 1]?.role === "user") history.pop();
-      const hint = /Failed to fetch|NetworkError|load failed/i.test(err.message)
-        ? "Can't reach the server. Run `npm run server`, then open http://localhost:3001/chatbot.html"
+      const hint = /Failed to fetch|NetworkError|load failed|unavailable/i.test(err.message)
+        ? "AI server unreachable — run `npm run server`, then open http://localhost:3001/chatbot.html"
         : err.message;
       addError(`⚠️ ${hint}`);
       if (badge) badge.textContent = "AI · offline";
