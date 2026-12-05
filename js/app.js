@@ -202,8 +202,8 @@
           <span>${esc(e.time || "—")}${e.duration ? ` · ${esc(e.duration)}` : ""}</span>
         </div>
         <div class="exam-main">
-          <div class="exam-title">${esc(e.subject)} ${e.demo ? `<span class="chip chip-demo" title="Sample date — not an official CBSE date">demo</span>` : ""}</div>
-          <div class="exam-meta"><span class="chip chip-cat">${esc(e.category || "Exam")}</span>${e.notes ? `<span class="exam-notes">${esc(e.notes)}</span>` : ""}</div>
+          <div class="exam-title">${esc(e.subject)} ${e.demo ? `<span class="chip chip-demo" title="Sample date — not an official board date">demo</span>` : ""}</div>
+          <div class="exam-meta">${e.board ? `<span class="chip chip-board">${esc(e.board)}</span>` : ""}<span class="chip chip-cat">${esc(e.category || "Exam")}</span>${e.notes ? `<span class="exam-notes">${esc(e.notes)}</span>` : ""}</div>
         </div>
         <div class="exam-cd" data-cd-key="${e.id}" data-cd-kind="exam">${p && !p.past ? L.formatCountdown(p) : "Completed"}</div>
         <div class="row-actions">
@@ -217,14 +217,14 @@
       <div class="page-head">
         <div><h2>My Exams</h2><p class="sub">${exams.length} exam${exams.length === 1 ? "" : "s"} · sorted by date</p></div>
         <div class="btn-row">
-          <button class="btn btn-soft" data-action="cbse-preset">CBSE Class XII preset</button>
+          <button class="btn btn-soft" data-action="board-preset">Board presets</button>
           <button class="btn btn-ghost" data-action="export-ics" data-kind="exam">Export .ics</button>
           <button class="btn btn-primary" data-action="add-exam">+ Add exam</button>
         </div>
       </div>
       ${exams.length ? `<div class="card list-card">${rows}</div>`
-        : emptyState("No exams yet", "Add your exams manually or load the CBSE Class XII preset.",
-          `<div class="btn-row center"><button class="btn btn-primary" data-action="cbse-preset">CBSE preset</button><button class="btn btn-soft" data-action="add-exam">Add exam</button></div>`)}
+        : emptyState("No exams yet", "Add your exams manually or load a board preset — CBSE X/XII, ICSE, or your own board by name.",
+          `<div class="btn-row center"><button class="btn btn-primary" data-action="board-preset">Choose board</button><button class="btn btn-soft" data-action="add-exam">Add exam</button></div>`)}
       <p class="footnote">Dates marked <span class="chip chip-demo">demo</span> are editable samples — always verify against your official board timetable.</p>`;
   }
 
@@ -509,6 +509,10 @@
           <label class="field"><span class="field-label">Duration</span><input name="duration" value="${esc(ex ? ex.duration || "" : "")}" placeholder="e.g. 3 hrs"></label>
           <label class="field"><span class="field-label">Category</span><select name="category">${cats}</select></label>
         </div>
+        <label class="field"><span class="field-label">Board / class</span>
+          <input name="board" list="boardList2" value="${esc(ex ? ex.board || "" : "")}" placeholder="e.g. CBSE Class XII, ICSE Class X">
+          <datalist id="boardList2">${[...new Set([...CFG.BOARD_PRESETS.map((p) => p.label), ...state.exams.map((e2) => e2.board).filter(Boolean)])].map((b) => `<option value="${esc(b)}"></option>`).join("")}</datalist>
+        </label>
         <label class="field"><span class="field-label">Notes</span><textarea name="notes" rows="2" placeholder="Hall ticket no., reporting time…">${esc(ex ? ex.notes || "" : "")}</textarea></label>`,
       onSubmit(form) {
         if (!validate(form)) return;
@@ -521,8 +525,34 @@
     });
   }
 
-  function cbsePresetModal() {
-    const rows = CFG.CBSE_PRESET.map((p, i) => `
+  /* ---- board presets: pick a board → review rows → add ---- */
+  function boardPresetPicker() {
+    const cards = CFG.BOARD_PRESETS.map((p, i) => `
+      <button type="button" class="preset-card" data-action="pick-board" data-i="${i}">
+        <strong>${esc(p.label)}</strong>
+        <span>${esc(p.blurb || `${p.subjects.length} subjects`)}</span>
+      </button>`).join("");
+    const known = [...new Set([...CFG.BOARD_PRESETS.map((p) => p.label), ...state.exams.map((e) => e.board).filter(Boolean)])];
+    openModal({
+      title: "Add board exams",
+      body: `
+        <p class="sub">Pick a board preset, or type your own board/class name to add its exams manually.</p>
+        <div class="preset-cards">${cards}</div>
+        <label class="field"><span class="field-label">Other board / class</span>
+          <input name="customBoard" list="boardNames" placeholder="e.g. UP Board Class XII, IB, NIOS, State Board Class X">
+          <datalist id="boardNames">${known.map((b) => `<option value="${esc(b)}"></option>`).join("")}</datalist>
+        </label>`,
+      submitLabel: "Continue",
+      onSubmit(form) {
+        const name = formData(form).customBoard;
+        if (name) customBoardForm(name);
+        else toast("Pick a preset above or type your board name", "err");
+      },
+    });
+  }
+
+  function presetRowsModal(preset) {
+    const rows = preset.subjects.map((p, i) => `
       <label class="preset-row">
         <input type="checkbox" name="sub_${i}" value="${esc(p.subject)}" checked>
         <span class="preset-name">${esc(p.subject)}</span>
@@ -531,9 +561,9 @@
       </label>`).join("");
     openModal({
       wide: true,
-      title: "CBSE Class XII preset",
+      title: preset.label,
       body: `
-        <p class="sub">Select subjects and edit the sample dates below. <strong>These are demo dates, not official CBSE dates</strong> — replace them with your board timetable.</p>
+        <p class="sub">Select subjects and edit the sample dates below. <strong>These are demo dates, not official ${esc(preset.label)} dates</strong> — replace them with your board timetable.</p>
         <div class="preset-head"><span>Subject</span><span>Date</span><span>Time</span></div>
         ${rows}`,
       submitLabel: "Add selected",
@@ -541,11 +571,12 @@
         if (!validate(form)) return;
         const d = formData(form);
         let added = 0;
-        CFG.CBSE_PRESET.forEach((p, i) => {
+        preset.subjects.forEach((p, i) => {
           if (d[`sub_${i}`]) {
             state.exams.push({
               id: window.Store.uid(),
               subject: p.subject,
+              board: preset.label,
               date: d[`date_${i}`] || p.date,
               time: d[`time_${i}`] || p.time,
               duration: "3 hrs",
@@ -558,7 +589,65 @@
         });
         if (!added) { toast("Select at least one subject", "err"); return; }
         save(); closeModal(); go("exams");
-        toast(`Added ${added} subject${added === 1 ? "" : "s"}`, "ok");
+        toast(`Added ${added} subject${added === 1 ? "" : "s"} to ${preset.label}`, "ok");
+      },
+    });
+  }
+
+  /* ---- custom board: name it, then list its exams yourself ---- */
+  let presetRowSeq = 0;
+  const customRowHtml = () => {
+    const n = presetRowSeq++;
+    return `
+      <div class="preset-subj-row">
+        <input name="subj_${n}" list="subjList3" required placeholder="Subject name" aria-label="Subject name">
+        <input type="date" name="cdate_${n}" required aria-label="Exam date">
+        <input type="time" name="ctime_${n}" value="09:30" aria-label="Start time">
+        <button type="button" class="icon-btn danger" data-action="rm-preset-row" aria-label="Remove subject">🗑</button>
+      </div>`;
+  };
+
+  function customBoardForm(boardName) {
+    const subjList = [...new Set([
+      ...CFG.BOARD_PRESETS.flatMap((p) => p.subjects.map((s) => s.subject)),
+      ...CFG.CBSE_SUBJECTS,
+      ...state.exams.map((e) => e.subject),
+    ])].map((s) => `<option value="${esc(s)}"></option>`).join("");
+    presetRowSeq = 0;
+    openModal({
+      wide: true,
+      title: `${boardName} — add exams`,
+      body: `
+        <p class="sub">Add the subjects and dates from your board timetable. At least one row required.</p>
+        <div class="preset-head"><span>Subject</span><span>Date</span><span>Time</span><span></span></div>
+        <div id="customRows">${customRowHtml()}${customRowHtml()}${customRowHtml()}</div>
+        <button type="button" class="btn btn-soft add-row-btn" data-action="add-preset-row">+ Add subject</button>
+        <datalist id="subjList3">${subjList}</datalist>`,
+      submitLabel: "Add exams",
+      onSubmit(form) {
+        if (!validate(form)) return;
+        const rows = [...form.querySelectorAll(".preset-subj-row")];
+        let added = 0;
+        for (const row of rows) {
+          const subject = row.querySelector("input[name^=subj_]").value.trim();
+          const date = row.querySelector("input[type=date]").value;
+          if (!subject || !date) continue;
+          state.exams.push({
+            id: window.Store.uid(),
+            subject,
+            board: boardName,
+            date,
+            time: row.querySelector("input[type=time]").value || "09:30",
+            duration: "3 hrs",
+            category: "Board",
+            notes: "",
+            demo: false,
+          });
+          added++;
+        }
+        if (!added) { toast("Add at least one subject with a date", "err"); return; }
+        save(); closeModal(); go("exams");
+        toast(`Added ${added} subject${added === 1 ? "" : "s"} to ${boardName}`, "ok");
       },
     });
   }
@@ -685,7 +774,7 @@
         .map((e) => ({ id: e.id, title: e.title, description: e.description, _dt: e._dt }));
     } else {
       items = L.sortedExams(state, now).filter((e) => !e._past)
-        .map((e) => ({ id: e.id, title: `Exam: ${e.subject}`, description: e.notes, _dt: e._dt }));
+        .map((e) => ({ id: e.id, title: `Exam: ${e.board ? `${e.board} — ` : ""}${e.subject}`, description: e.notes, _dt: e._dt }));
     }
     if (!items.length) { toast("Nothing to export yet", "err"); return; }
     download(`exampilot-${kind === "event" ? "dates" : "exams"}.ics`, L.buildICS(items), "text/calendar");
@@ -714,7 +803,24 @@
         }
         break;
       }
-      case "cbse-preset": cbsePresetModal(); break;
+      case "board-preset": boardPresetPicker(); break;
+      case "pick-board": {
+        const p = CFG.BOARD_PRESETS[Number(btn.dataset.i)];
+        if (p) presetRowsModal(p);
+        break;
+      }
+      case "add-preset-row": {
+        const box = document.querySelector("#customRows");
+        if (box) box.insertAdjacentHTML("beforeend", customRowHtml());
+        break;
+      }
+      case "rm-preset-row": {
+        const row = btn.closest(".preset-subj-row");
+        const box = document.querySelector("#customRows");
+        if (row && box && box.querySelectorAll(".preset-subj-row").length > 1) row.remove();
+        else if (row) toast("Keep at least one subject row", "err");
+        break;
+      }
 
       case "add-event": eventForm(); break;
       case "edit-event": eventForm(state.events.find((x) => x.id === id)); break;

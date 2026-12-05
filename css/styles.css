@@ -456,6 +456,28 @@ a.nav-item { text-decoration: none; }
 .preset-row input { padding: 7px 9px; border: 1.5px solid var(--border-strong); border-radius: 8px; background: var(--surface); width: 100%; }
 .preset-row input:focus { outline: none; border-color: var(--primary); }
 
+/* board preset picker */
+.preset-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.preset-card {
+  display: flex; flex-direction: column; gap: 3px; padding: 13px 14px;
+  border: 1.5px solid var(--border-strong); border-radius: 12px; background: var(--surface);
+  cursor: pointer; font: inherit; text-align: left; color: var(--text);
+  transition: border-color .15s ease, transform .15s ease;
+}
+.preset-card:hover, .preset-card:focus-visible { border-color: var(--primary); transform: translateY(-2px); outline: none; }
+.preset-card strong { font-size: 14px; }
+.preset-card span { font-size: 12px; color: var(--muted); }
+
+/* custom board rows (subject + date + time + remove) */
+.preset-subj-row { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr auto; gap: 10px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--border); }
+.preset-subj-row:last-of-type { border-bottom: 0; }
+.preset-subj-row input { padding: 7px 9px; border: 1.5px solid var(--border-strong); border-radius: 8px; background: var(--surface); width: 100%; font: inherit; font-size: 13px; }
+.preset-subj-row input:focus { outline: none; border-color: var(--primary); }
+.add-row-btn { margin-top: 12px; }
+
+/* board tag on an exam row */
+.chip-board { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+
 /* ---------- empty state ---------- */
 .empty { text-align: center; padding: 38px 20px; color: var(--text-2); }
 .empty-icon { font-size: 34px; color: var(--muted); margin-bottom: 8px; }
@@ -511,6 +533,8 @@ a.nav-item { text-decoration: none; }
   .preset-head, .preset-row { grid-template-columns: 1fr; gap: 6px; }
   .preset-row input[type="date"], .preset-row input[type="time"] { grid-column: 1; grid-row: auto; }
   .preset-name { padding-left: 26px; }
+  .preset-subj-row { grid-template-columns: 1fr auto; gap: 6px; }
+  .preset-subj-row input[type="date"], .preset-subj-row input[type="time"] { grid-column: 1; }
   .hero-card { padding: 20px; }
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions .btn { width: 100%; }

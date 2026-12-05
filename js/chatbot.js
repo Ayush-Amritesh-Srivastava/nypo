@@ -200,10 +200,60 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
     for (const turn of history) addMessage(turn.role, turn.text);
   }
 
+  /* ---------- live exam context (same localStorage as ExamPilot) ----------
+     Pulls the student's real exams/chapters so Buddy can give advice
+     about THEIR schedule instead of asking generic questions. */
+  function buildContext() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem("exampilot.v1")); } catch (_) { return ""; }
+    if (!s || !Array.isArray(s.exams)) return "";
+
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const daysTo = (d) => Math.round((new Date(d + "T00:00:00") - today) / 86400000);
+
+    const upcoming = s.exams
+      .map((e) => ({ ...e, d: daysTo(e.date) }))
+      .filter((e) => e.d >= 0)
+      .sort((a, b) => a.d - b.d);
+
+    const examLine = upcoming.length
+      ? upcoming.map((e) => `${e.subject} — ${e.date} (${e.d === 0 ? "TODAY" : e.d + " days left"})`).join("; ")
+      : "none scheduled";
+
+    const prog = (s.subjects || [])
+      .map((sub) => {
+        const total = sub.chapters.length;
+        const done = sub.chapters.filter((c) => c.done).length;
+        const overdue = sub.chapters.filter((c) => !c.done && daysTo(c.targetDate) < 0).length;
+        return `${sub.name} ${done}/${total} done${overdue ? ` (${overdue} overdue)` : ""}`;
+      })
+      .join("; ");
+
+    const overdueChapters = [];
+    (s.subjects || []).forEach((sub) =>
+      sub.chapters.forEach((c) => {
+        if (!c.done && daysTo(c.targetDate) < 0)
+          overdueChapters.push(`${sub.name}:${c.targetDate}`);
+      })
+    );
+
+    const target = (s.settings && s.settings.dailyTarget) || 180;
+
+    return `
+
+## LIVE STUDENT DATA (from their ExamPilot app — use this, never guess)
+- Upcoming exams: ${examLine}
+- Chapter progress: ${prog || "no subjects yet"}
+- Daily study target: ${target} minutes
+- Today's date: ${today.toISOString().slice(0, 10)}
+${overdueChapters.length ? `- Overdue chapters: ${overdueChapters.length}\n` : ""}
+When giving plans or priorities, reference THESE exams and subjects by name and how many days are left. If there are no exams, ask them to add one in ExamPilot first.`;
+  }
+
   /* ---------- prompt building ---------- */
   function buildMessages() {
     const turns = history.slice(-MAX_HISTORY);
-    const msgs = [{ role: "system", content: SYSTEM_PROMPT }];
+    const msgs = [{ role: "system", content: SYSTEM_PROMPT + buildContext() }];
     for (const t of turns) {
       msgs.push({ role: t.role === "user" ? "user" : "assistant", content: t.text });
     }
