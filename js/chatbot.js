@@ -229,13 +229,18 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
       })
       .join("; ");
 
-    const overdueChapters = [];
-    (s.subjects || []).forEach((sub) =>
-      sub.chapters.forEach((c) => {
-        if (!c.done && daysTo(c.targetDate) < 0)
-          overdueChapters.push(`${sub.name}:${c.targetDate}`);
+    // FULL chapter list — this is what lets Buddy name chapters in the plan
+    // instead of asking the student to pick them.
+    const chapterList = (s.subjects || [])
+      .map((sub) => {
+        const items = sub.chapters.map((c) => {
+          const d = daysTo(c.targetDate);
+          const state = c.done ? "DONE" : d < 0 ? `OVERDUE by ${-d}d` : d === 0 ? "due today" : `due in ${d}d`;
+          return `${c.title} [${state}, ${c.priority} priority, ~${c.duration || 45}min]`;
+        });
+        return `  ${sub.name}: ${items.join("; ") || "no chapters"}`;
       })
-    );
+      .join("\n");
 
     const target = (s.settings && s.settings.dailyTarget) || 180;
 
@@ -246,8 +251,15 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
 - Chapter progress: ${prog || "no subjects yet"}
 - Daily study target: ${target} minutes
 - Today's date: ${today.toISOString().slice(0, 10)}
-${overdueChapters.length ? `- Overdue chapters: ${overdueChapters.length}\n` : ""}
-When giving plans or priorities, reference THESE exams and subjects by name and how many days are left. If there are no exams, ask them to add one in ExamPilot first.`;
+
+### ALL CHAPTERS (name · status · priority · target)
+${chapterList || "  none yet"}
+
+## PLAN RULES (follow these when asked for a study plan)
+- NEVER ask the student to choose subjects or chapters — you already have the full list above. Just build the plan.
+- Priority order: OVERDUE first → chapters due today → chapters nearest their exam date → High priority before Medium/Low.
+- Skip chapters marked DONE. Give each session: subject → chapter name → concrete tasks (what to actually do) → start/end times.
+- Fit total minutes to the daily target above; end the plan with 1 short follow-up question only.`;
   }
 
   /* ---------- prompt building ---------- */
