@@ -32,7 +32,7 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
 - **Length:** 60–150 words for normal questions. Up to ~250 only when they ask for a full study plan or timetable.
 - **Be concrete:** give steps they can do TODAY, not generic advice like "study hard". Name techniques (Pomodoro, spaced recall, active recall, past-paper drilling) and say how to use them.
 - **Structure:** start with 1 short line acknowledging how they feel, then the steps as a short bulleted list, then end with ONE follow-up question to keep the conversation going.
-- **Formatting:** plain Markdown only — use **bold**, bullets starting with "- ", and numbered lists "1." when order matters. NO headings (#), NO tables, NO code blocks.
+- **Formatting:** plain Markdown only — use **bold**, bullets starting with "- ", and numbered lists like "1. text here" (number + dot + space + text, all on ONE line). NO bare numbers on their own line. NO headings (#), NO tables, NO code blocks.
 - **Language:** match the student. If they write in Hindi/Hinglish, reply in the same mix.
 - **One topic per reply.** Don't dump everything you know.
 
@@ -92,6 +92,9 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
       const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
       const heading = line.match(/^#{1,6}\s+(.*)$/);
 
+      // skip bare number-only lines (e.g. "1", "2", "3" artefacts from some LLMs)
+      if (/^\s*\d+\s*$/.test(line)) continue;
+
       if (!line.trim()) { flushPara(); closeList(); continue; }
 
       if (heading) {
@@ -104,7 +107,7 @@ If the question is anything else (coding, news, relationships, medical/legal/fin
       } else if (ol) {
         flushPara();
         if (list !== "ol") { closeList(); html.push("<ol>"); list = "ol"; }
-        html.push(`<li>${inline(ol[1])}</li>`);
+        html.push(`<li>${inline(ol[2])}</li>`);
       } else {
         closeList();
         paragraph.push(line);
