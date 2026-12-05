@@ -12,5 +12,9 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # - key: LLM_API_KEY
-      #   sync: false   # paste your key in the Render dashboard, never in git
+      # Secrets — created empty by the blueprint; paste values in the
+      # Render dashboard (Environment tab). Never commit real keys.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
