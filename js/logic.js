@@ -345,6 +345,24 @@ window.Logic = (() => {
   }
 
   /* ---------------- ICS export ---------------- */
+  /** Parse "3 hrs", "3h", "3h 30m", "90 min", "90" etc → milliseconds. Falls back to 2h. */
+  function parseDurationMs(str) {
+    if (!str) return 2 * 3600 * 1000;
+    const s = String(str).toLowerCase();
+    // "X hr(s)" or "Xh" and optional "Y min"
+    const hrMatch = s.match(/(\d+(?:\.\d+)?)\s*h/);
+    const minMatch = s.match(/(\d+)\s*m(?:in)?/);
+    const hrs = hrMatch ? parseFloat(hrMatch[1]) : 0;
+    const mins = minMatch ? parseInt(minMatch[1]) : 0;
+    if (!hrs && !mins) {
+      // plain number → assume minutes if <=300 else hours
+      const plain = parseFloat(s);
+      if (!isNaN(plain)) return plain <= 300 ? plain * 60 * 1000 : plain * 3600 * 1000;
+    }
+    const total = hrs * 3600000 + mins * 60000;
+    return total > 0 ? total : 2 * 3600 * 1000;
+  }
+
   function icsEscape(s) {
     return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
   }
@@ -356,7 +374,8 @@ window.Logic = (() => {
     for (const it of items) {
       const dt = it._dt;
       if (!dt) continue;
-      const end = new Date(dt.getTime() + 2 * 3600 * 1000);
+      const durMs = it.durationMs || 2 * 3600 * 1000;
+      const end = new Date(dt.getTime() + durMs);
       lines.push(
         "BEGIN:VEVENT",
         `UID:${it.id || Math.random().toString(36).slice(2)}@exampilot`,
@@ -376,6 +395,6 @@ window.Logic = (() => {
     examDateTime, eventDateTime, countdownParts, formatCountdown, daysUntil,
     fmtDate, fmtDateShort, sortedExams, nextExam, sortedEvents,
     subjectStats, overallStats, readinessScore, todayPlan, planMinutes,
-    warnings, timeline, buildICS, startOfDay,
+    warnings, timeline, buildICS, parseDurationMs, startOfDay,
   };
 })();

@@ -867,10 +867,16 @@
     let items;
     if (kind === "event") {
       items = L.sortedEvents(state, now).filter((e) => !e._past)
-        .map((e) => ({ id: e.id, title: e.title, description: e.description, _dt: e._dt }));
+        .map((e) => ({ id: e.id, title: e.title, description: e.description, _dt: e._dt, durationMs: 0 }));
     } else {
       items = L.sortedExams(state, now).filter((e) => !e._past)
-        .map((e) => ({ id: e.id, title: `Exam: ${e.board ? `${e.board} — ` : ""}${e.subject}`, description: e.notes, _dt: e._dt }));
+        .map((e) => ({
+          id: e.id,
+          title: `Exam: ${e.board ? `${e.board} — ` : ""}${e.subject}`,
+          description: [e.notes, e.duration ? `Duration: ${e.duration}` : ""].filter(Boolean).join(" · "),
+          _dt: e._dt,
+          durationMs: L.parseDurationMs(e.duration),
+        }));
     }
     if (!items.length) { toast("Nothing to export yet", "err"); return; }
     download(`exampilot-${kind === "event" ? "dates" : "exams"}.ics`, L.buildICS(items), "text/calendar");
